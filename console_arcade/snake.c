@@ -29,9 +29,19 @@ struct pair {
 	int j;
 };
 
+// interesting...
+// C allows allocating an array in a function with array size determined at call time.
+int try_mem(int x){
+	int arr[x];
+	arr[0] = 2;
+	return arr[0];
+};
+
 typedef struct pair pair;
 
 int main(int argc, char** argv){
+
+	int back = try_mem(2);
 
 	// disable terminal canonical mode (terminate input on newline) and echo.
 	struct termios term_edit, term_orig;
@@ -85,7 +95,7 @@ int main(int argc, char** argv){
 	direction curr = RT;
 
 	int apple_i = 2;
-	int apple_j = 8;
+	int apple_j = 10;
 	board[apple_i][apple_j] = 1;
 
 	// user can change address in const char *,
@@ -132,7 +142,7 @@ int main(int argc, char** argv){
 		// require no collision because game input should be ignored if a collision has happened.
 		// require player position changed in case we are playing static and player has not moved.
 		if(!collision && (player_i != snake[snake_end].i || player_j != snake[snake_end].j)){
-			// generate apples?
+			// generate apples.
 			if(apple_i == -1){
 				int rand_k = (rand() % m_n);
 				while(flat_board[rand_k] == 1){ 
