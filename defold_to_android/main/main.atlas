@@ -1,0 +1,25 @@
+images {
+  image: "/assets/app_icons/icon_180.png"
+}
+images {
+  image: "/assets/background.png"
+}
+images {
+  image: "/main/crosshairs/crosshair_01.png"
+}
+images {
+  image: "/main/crosshairs/crosshair_02.png"
+}
+images {
+  image: "/main/crosshairs/crosshair_A.png"
+}
+images {
+  image: "/main/crosshairs/crosshair_B.png"
+}
+images {
+  image: "/main/crosshairs/crosshair_C.png"
+}
+images {
+  image: "/main/crosshairs/crosshair_D.png"
+}
+extrude_borders: 2

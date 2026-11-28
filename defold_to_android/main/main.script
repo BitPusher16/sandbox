@@ -1,0 +1,50 @@
+local TOUCH = hash("touch")
+local CAMERA = "/camera#camera"
+
+local IDLE = hash("crosshair_01")
+local ACTIVE = hash("crosshair_02")
+
+go.property("tracking", false)
+
+function init(self)
+	msg.post(".", "acquire_input_focus")
+	self.tracking = false
+	self.prev_pos = go.get_position()
+end
+
+local function place(action)
+	local world = camera.screen_xy_to_world(action.screen_x, action.screen_y, CAMERA)
+	go.set_position(vmath.vector3(world.x, world.y, 0)) -- 3rd arg is implicitly 0.
+end
+
+local function show(animation)
+	sprite.play_flipbook("#sprite", animation)
+end
+
+function on_input(self, action_id, action)
+	-- it is not sufficient to place the finger marker on action.pressed and return it on action.released.
+	-- action.released remains active for some time after a release and contains a screen_x value.
+	-- so we must manually track whether the finger marker is in use for tracking or not,
+	-- and conditionally update based on that state.
+	if action_id == TOUCH and action.pressed then
+		self.tracking = true
+		place(action)
+
+		local logo_pos = go.get_position("/logo")
+		go.set_position(logo_pos, "/destination_marker")
+
+		self.prev_pos = go.get_position()
+	elseif action_id == TOUCH and action.released then
+		self.tracking = false
+		go.set_position(vmath.vector3(-20, -20, 0))
+
+		go.set_position(vmath.vector3(-40, -40, 0), "/destination_marker")
+	elseif self.tracking and action.screen_x then
+		place(action)
+
+		local curr_pos = go.get_position()
+		local destination_marker_pos = go.get_position("/destination_marker")
+		go.set_position(destination_marker_pos + (curr_pos - self.prev_pos), "/destination_marker")
+		self.prev_pos = curr_pos
+	end
+end

@@ -3,6 +3,7 @@
 #include <time.h>
 #include <termios.h>
 #include <unistd.h>
+#include <sys/ioctl.h>
 
 #define CROKEY_IMPL
 #include "crokey.h"
@@ -51,6 +52,8 @@ int main(int argc, char** argv){
 	term_edit.c_cc[VMIN] = 1;
 	term_edit.c_cc[VTIME] = 0;
 	tcsetattr(STDIN_FILENO, TCSAFLUSH, &term_edit);
+
+	
 
 	// hide cursor;
 	printf("\e[?25l");
@@ -110,6 +113,12 @@ int main(int argc, char** argv){
 	
 	srand(time(NULL));
 
+	//struct winsize w;
+	//ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
+	//printf("Rows: %d\n", w.ws_row);
+	//printf("Columns: %d\n", w.ws_col);
+
+	struct winsize w;
 	time_t time_curr;
 	int char_curr = '\0';
 	int collision = 0;
@@ -118,6 +127,7 @@ int main(int argc, char** argv){
 	while(1){
 
 		time_curr = time(NULL);
+		//ioctl(STDOUT_FILENO, TIOCGWINSZ, &w); // TODO: check window size for changes.
 
 		// capture input.
 		char_curr = crokey_get_pressed_key();
