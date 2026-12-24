@@ -1,0 +1,20 @@
+[Container]
+ContainerName=monero-xmrig
+Image=__XMRIG_IMAGE__
+Pod=monero-stack.pod
+# Flags only. The image entrypoint is xmrig.
+# Affinity keeps these threads off the other CPUs. Priority 0 lets normal work preempt them.
+Exec=-o 127.0.0.1:3333 -u __WALLET__ -p x --threads=__THREADS__ --cpu-affinity=__CPU_AFFINITY__ --cpu-priority=0 -k --coin monero
+
+[Unit]
+After=monero-p2pool.container
+Wants=monero-p2pool.container
+
+[Service]
+Restart=always
+RestartSec=15
+TimeoutStartSec=900
+Nice=19
+
+[Install]
+WantedBy=default.target

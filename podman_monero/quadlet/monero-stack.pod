@@ -1,0 +1,11 @@
+[Pod]
+PodName=monero-stack
+# i2pd transport only. RPC, SOCKS, and stratum stay inside the pod.
+PublishPort=17684:17684/tcp
+PublishPort=17684:17684/udp
+
+[Service]
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

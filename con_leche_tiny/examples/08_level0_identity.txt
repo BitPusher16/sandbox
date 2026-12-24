@@ -1,0 +1,18 @@
+-- The same identity proof as examples/01_identity.txt, written at level 0.
+--
+-- A local variable is a number of binders to skip. `#0` is the nearest
+-- binder. In `FUN (Prop) => FUN (#0) => #0`, the body `#0` is the inner
+-- binder (the proof), and the inner binder's type `#0` is the outer one
+-- (the proposition). There are no names for the kernel to capture or shadow.
+-- https://en.wikipedia.org/wiki/De_Bruijn_index
+-- https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf
+
+# LEVEL 0
+# UNIVERSES 0
+
+-- The type reads: for a proposition (the outer binder), a proof of that
+-- proposition (#0, its type) yields a proof of that same proposition.
+-- The result's type is #1, not #0. The arrow binds a proof we do not
+-- mention, so the proposition, which was #0 outside the arrow, is #1 inside it.
+THEOREM identity_prop : FORALL (Prop), #0 -> #1 :=
+  FUN (Prop) => FUN (#0) => #0

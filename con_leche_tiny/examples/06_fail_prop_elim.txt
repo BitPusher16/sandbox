@@ -1,0 +1,21 @@
+-- This file is supposed to fail. `And` lives in Prop and has a constructor,
+-- so its eliminator may only build a Prop. The motive here returns Nat,
+-- which lives in Type 0. That would let a proof hide a number.
+
+# LEVEL 2
+# UNIVERSES 0
+
+INDUCTIVE Nat : Type 0 WHERE
+| zero : Nat
+| succ : Nat -> Nat
+
+INDUCTIVE And (Pa : Prop) (Qa : Prop) : Prop WHERE
+| conj : Pa -> Qa -> And Pa Qa
+
+DEF project : FORALL (Pa : Prop), FORALL (Qa : Prop), And Pa Qa -> Nat :=
+  FUN (Pa : Prop) => FUN (Qa : Prop) => FUN (w : And Pa Qa) =>
+    REC And
+      MOTIVE: FUN (_w : And Pa Qa) => Nat
+      METHOD conj: FUN (p : Pa) => FUN (q : Qa) => zero
+      TARGET: w
+    END

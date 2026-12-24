@@ -7,7 +7,7 @@ local ACTIVE = hash("crosshair_02")
 go.property("tracking", false)
 
 function init(self)
-	msg.post(".", "acquire_input_focus")
+	-- msg.post(".", "acquire_input_focus") -- input focus handled in menu.gui_script.
 	self.tracking = false
 	self.prev_pos = go.get_position()
 end

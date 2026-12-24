@@ -1,0 +1,91 @@
+-- set input stack ordering here.
+local STACK_BOTTOM_TO_TOP = {
+	"/finger_marker",
+	".",
+}
+
+local function show_home()
+	gui.set_enabled(gui.get_node("home"), true)
+	gui.set_enabled(gui.get_node("options_menu"), false)
+end
+
+local function show_options()
+	gui.set_enabled(gui.get_node("home"), false)
+	gui.set_enabled(gui.get_node("options_menu"), true)
+end
+
+local function set_foo(self, enabled)
+	self.foo = enabled
+	gui.set_text(gui.get_node("foo_label"), enabled and "foo: on" or "foo: off")
+end
+
+function init(self)
+	-- Add initialization code here
+	-- Learn more: https://defold.com/manuals/script/
+	-- Remove this function if not needed
+	
+	-- msg.post(".", "acquire_input_focus")
+	msg.post("#", "postinit")
+
+	self.foo = false
+	set_foo(self, self.foo)
+	show_home()
+end
+
+function final(self)
+	-- Add finalization code here
+	-- Learn more: https://defold.com/manuals/script/
+	-- Remove this function if not needed
+end
+
+function update(self, dt)
+	-- Add update code here
+	-- Learn more: https://defold.com/manuals/script/
+	-- Remove this function if not needed
+end
+
+function on_message(self, message_id, message, sender)
+	-- Add message-handling code here
+	-- Learn more: https://defold.com/manuals/message-passing/
+	-- Remove this function if not needed
+
+	if message_id == hash("postinit") then
+		for _, id in ipairs(STACK_BOTTOM_TO_TOP) do
+			msg.post(id, "acquire_input_focus")
+		end
+	end
+end
+
+function on_input(self, action_id, action)
+	-- Add input-handling code here. The game object this script is attached to
+	-- must have acquired input focus:
+	--
+	--    msg.post(".", "acquire_input_focus")
+	--
+	-- All mapped input bindings will be received. Mouse and touch input will
+	-- be received regardless of where on the screen it happened.
+	-- Learn more: https://defold.com/manuals/input/
+	-- Remove this function if not needed
+
+	if action_id == hash("touch") and action.pressed then
+		if gui.pick_node(gui.get_node("new_game"), action.x, action.y) then
+			print("new game")
+			gui.set_enabled(gui.get_node("screen_fill"), false)
+			msg.post(".", "release_input_focus")
+		elseif gui.pick_node(gui.get_node("options"), action.x, action.y) then
+			print("options")
+			show_options()
+		elseif gui.pick_node(gui.get_node("done"), action.x, action.y) then
+			show_home()
+		elseif gui.pick_node(gui.get_node("foo"), action.x, action.y) then
+			set_foo(self, not self.foo)
+		end
+	end
+	return true -- consumes action, no items lower in the stack will see it.
+end
+
+function on_reload(self)
+	-- Add reload-handling code here
+	-- Learn more: https://defold.com/manuals/hot-reload/
+	-- Remove this function if not needed
+end

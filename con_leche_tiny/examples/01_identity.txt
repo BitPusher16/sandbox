@@ -1,0 +1,24 @@
+-- The smallest proof in the checker: a function that returns its input.
+--
+-- `THEOREM` means "please report this in the success message". It is still
+-- a definition. The proof *is* the function. There is no separate tactic
+-- language and no axiom of choice.
+--
+-- Prop is impredicative: `FORALL (Pa : Prop), Pa -> Pa` is itself a Prop,
+-- even though it talks about every Prop. That is the Calculus of
+-- Constructions rule. Doing the same thing one level up, with Type in
+-- place of Prop, is Girard's paradox and is rejected by the Pi rule.
+-- https://en.wikipedia.org/wiki/Calculus_of_constructions
+-- https://en.wikipedia.org/wiki/Girard%27s_paradox
+
+# LEVEL 2
+# UNIVERSES 0
+
+THEOREM identity_prop : FORALL (Pa : Prop), Pa -> Pa :=
+  FUN (Pa : Prop) => FUN (p : Pa) => p
+
+-- A function from a Type to a Type is not a Prop. It lives one level up.
+-- `# UNIVERSES 0` still allows this: you may write Type 0, and the checker
+-- may mention Type 1 internally as the type of Type 0.
+DEF identity_type : Type 0 -> Type 0 :=
+  FUN (Ty : Type 0) => Ty

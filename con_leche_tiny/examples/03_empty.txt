@@ -1,0 +1,32 @@
+-- From a contradiction you may conclude anything.
+--
+-- Empty is the inductive with no constructors. A `REC` on it has no
+-- `METHOD` lines, because there is no way the value could have been built.
+-- It may produce a Prop, and it may also produce a Type (here, Nat).
+-- Nothing is smuggled out: there is no proof of Empty to inspect.
+--
+-- An inductive in Prop that *does* have a constructor (see
+-- examples/06_fail_prop_elim.txt) may produce only a Prop.
+
+# LEVEL 2
+# UNIVERSES 0
+
+INDUCTIVE Empty : Prop WHERE
+
+INDUCTIVE Nat : Type 0 WHERE
+| zero : Nat
+| succ : Nat -> Nat
+
+THEOREM ex_falso_prop : FORALL (Pa : Prop), Empty -> Pa :=
+  FUN (Pa : Prop) => FUN (e : Empty) =>
+    REC Empty
+      MOTIVE: FUN (_e : Empty) => Pa
+      TARGET: e
+    END
+
+THEOREM ex_falso_nat : Empty -> Nat :=
+  FUN (e : Empty) =>
+    REC Empty
+      MOTIVE: FUN (_e : Empty) => Nat
+      TARGET: e
+    END

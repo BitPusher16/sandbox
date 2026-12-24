@@ -1,0 +1,10 @@
+-- The binder `_` has no name. It may be repeated, and it cannot be mentioned.
+-- Here both extra proofs are ignored, so each one is `_`, and the result is `p`.
+-- `_k` in examples/02 is different: that is an ordinary name that starts with
+-- an underscore. This file writes the bare `_`.
+
+# LEVEL 2
+# UNIVERSES 0
+
+THEOREM keep_first : FORALL (Pa : Prop), Pa -> Pa -> Pa -> Pa :=
+  FUN (Pa : Prop) => FUN (p : Pa) => FUN (_ : Pa) => FUN (_ : Pa) => p

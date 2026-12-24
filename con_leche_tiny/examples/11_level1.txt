@@ -1,0 +1,9 @@
+-- A file may be written at level 1. Names are still here. `LET` and `MATCH`
+-- are not: those belong to level 2. `REC` would be legal in this file.
+-- Level 0 is examples/08, where the names have already become `#N`.
+
+# LEVEL 1
+# UNIVERSES 0
+
+THEOREM identity_prop : FORALL (Pa : Prop), Pa -> Pa :=
+  FUN (Pa : Prop) => FUN (p : Pa) => p

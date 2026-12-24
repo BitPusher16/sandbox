@@ -1,0 +1,12 @@
+-- This file is supposed to fail. `zero` is a Nat, not a function, so it
+-- cannot be applied. The error should name the line of `zero zero`.
+
+# LEVEL 2
+# UNIVERSES 0
+
+INDUCTIVE Nat : Type 0 WHERE
+| zero : Nat
+| succ : Nat -> Nat
+
+DEF bad : Nat :=
+  zero zero

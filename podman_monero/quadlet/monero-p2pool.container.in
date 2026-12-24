@@ -1,0 +1,21 @@
+[Container]
+ContainerName=monero-p2pool
+Image=__P2POOL_IMAGE__
+Pod=monero-stack.pod
+User=0
+Volume=__DATA_DIR__/p2pool:/home/p2pool/.p2pool:Z
+# Flags only. The image entrypoint is p2pool.
+# --no-clearnet-p2p keeps peer connections on I2P. Stratum stays on the pod localhost for XMRig.
+Exec=__SIDECHAIN_FLAG__ --host 127.0.0.1 --rpc-port 18089 --zmq-port 18083 --wallet __WALLET__ --stratum 127.0.0.1:3333 --p2p 127.0.0.1:__P2P_PORT__ --socks5 127.0.0.1:4447 --socks5-proxy-type i2p --no-dns --no-upnp --i2p-address __I2P_ADDRESS__ --no-clearnet-p2p --data-dir /home/p2pool/.p2pool --loglevel 2
+
+[Unit]
+After=monero-i2pd.container monero-monerod.container
+Wants=monero-i2pd.container monero-monerod.container
+
+[Service]
+Restart=always
+RestartSec=20
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

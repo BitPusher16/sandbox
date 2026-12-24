@@ -1,0 +1,17 @@
+[Container]
+ContainerName=monero-i2pd
+Image=__I2PD_IMAGE__
+Pod=monero-stack.pod
+User=0
+Entrypoint=/monero-config/i2pd-entrypoint.sh
+Volume=__DATA_DIR__/i2pd:/home/i2pd/data:Z
+Volume=__DATA_DIR__/config:/monero-config:ro,Z
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=900
+Nice=10
+
+[Install]
+WantedBy=default.target

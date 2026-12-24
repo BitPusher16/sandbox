@@ -1,0 +1,1427 @@
+From figures to a checker
+
+Defined in this opening:
+  Lean — a program that checks proofs written in the system this document builds toward.
+  con-leche — an external checker for Lean, proved not to accept a contradiction. The program in section 7 is a minimal version of that checker. Section 5 gives the false proposition the name False.
+  proof checker — a program that accepts a written claim only when the rules of this document allow it. Section 0 calls that written claim a figure.
+  core — sections 0 through 9, the part you implement.
+  supplement — a later part about a textbook grouping, or, in S4, a list of additions. You read it. You do not code it as a further part of the minimal program.
+  bridge — the passage after section 9 that matches each callout to a supplement.
+  Unicode — the characters themselves, as opposed to a markup code a program would expand.
+  word — a spelling. A list headed "Defined here" gives a word its meaning in this document. An ordinary English word keeps its ordinary meaning.
+  Expert name — a line that records a further usual word for an idea just introduced. That label is not a name. A name is the mark defined in section 1.
+  Callout — a line that points at a supplement.
+  Defined here — the list of words a section gives a meaning.
+  Same spelling — a warning that a word already used now does a different job.
+  Pointed at here — a word this section mentions and a later section defines.
+  axiom — a starting claim you do not prove from earlier claims. Section 7 stores one with a type and no body. This checker has none built in.
+
+Pointed at here:
+  figure — section 0.
+  zeroth-order logic — supplement S1.
+  propositional calculus — the supplement with that title, after S1.
+  name — section 1. A mark that picks out a context entry, a binder, or a declaration.
+  type — section 1. The figure A in the claim that t is an A. The capital word Type is section 2.
+  kind — section 7. Which form a stored declaration has.
+  first-order logic — supplement S2.
+  Boolean logic — supplement S3. Its truth table is defined there.
+  Peano arithmetic — section 5, which says why the checker does not implement it.
+  set theory — the closing note. It is not a way of building the checker.
+  consistency — the closing note.
+  declaration — section 5, and the kinds of declaration in section 7.
+
+This document teaches a small proof checker in the style of con-leche, an external checker for Lean. A person who can write an ordinary program can implement the checker in a language of their choice. No logic course is assumed.
+
+The core, sections 0 through 9, is the checker. Each section adds marks and instructions to the formal system of the sections before it, states the rules, and gives an example you can turn into a test. Section 7 is the program itself: the data you store and the checks you run. Section 8 runs those checks on examples.
+
+Each section opens with "Defined here:", the words that section gives a meaning and then uses. A line "Same spelling:" means a word you have already met is doing a different job, and it says what the new job is. Later sections use those words without defining them again.
+
+Lines that begin with "Expert name:" record a further usual word for an idea just introduced. If that word is not ordinary English, it is also in the section's list of words. The label is not a name in the sense of section 1. Lines that begin with "Callout:" point at a textbook grouping of the same rules. Those groupings are written out in the supplements. They are not extra parts of the program. The bridge, after section 9, says which supplement matches which callout, and which of them you do not code.
+
+A section may also contain "Pointed at here:". That line records a word the section mentions and a later section defines. The definition lives in the later section's list, not here.
+
+Symbols are Unicode characters: the characters themselves, not a markup code.
+
+The supplements are zeroth-order logic, the propositional calculus, first-order logic, and Boolean logic, including its truth table. None of those is a step the checker runs. The bridge points to each one. Supplement S4 is the list of what the real con-leche checker adds to the program of section 7. You do not need S4 to build the minimal checker. Also set aside, and not given a supplement: Peano arithmetic as its own list of axioms, set theory as a way of building the checker, readers for Lean's files, and the proof, checked by a machine, that the checker does not accept a contradiction. The closing note calls that property consistency and says what the proof assumes. You do not build the proof in order to build the checker.
+
+================================================================================
+0. Figures
+================================================================================
+
+Defined here:
+  mark — a shape you can copy. Two ink spots are the same mark when the shapes match.
+  equiformity — two ink spots are the same mark. That sameness is equiformity.
+  sign-design — the shape this document talks about, rather than one ink spot.
+  token — one ink spot, as opposed to the sign-design it carries.
+  row — marks written one after another.
+  bracket — a mark used in pairs to group a row.
+  figure — what a row displays once its brackets are matched.
+  nested figure — a figure whose parts are themselves figures. A bracketed row displays one nested figure.
+  unique readability — the fact that one bracketed row displays one figure.
+  abstract syntax tree — the figure, thought of as a tree of parts.
+  concrete syntax — the row that displays the figure.
+  hole — a box, □, standing for a whole row. A hole is not a mark and never appears in a finished row.
+  schematic variable — a hole. Also called a metavariable.
+  metavariable — a hole. The same as a schematic variable.
+  operational variable — Post's word for a hole.
+  terminal — a grammar book's word for a mark.
+  instruction — a fixed shape with holes. If you already have rows that match its premises, you may write its conclusion, with each hole filled by the same row throughout.
+  premise — a row an instruction requires you to have already.
+  conclusion — the row an instruction allows you to write.
+  derivation — a finite chain of rows. Each line is a starting row or comes from earlier lines by one instruction.
+  formal system — a choice of marks, starting rows, and instructions.
+  production rule — an instruction. The usual word for an instruction in a formal system.
+
+Same spelling, set aside:
+  type — occurs here only inside the older phrase "type–token distinction," the split between a sign-design and a token. That is not the word "type" defined in section 1. This document does not use "type" for a sign-design again.
+  theorem — a line of a small derivation is sometimes called a theorem of that little system. This document does not use "theorem" that way. Section 7 defines theorem as one form of stored declaration.
+  variable — a grammar calls a hole a variable. Section 1 uses variable for a name tagged in a context. Those are not the same.
+
+A mark is a shape you can copy. Two ink spots are the same mark when the shapes match. This document talks about the sign-design, not about which token was used.
+
+Expert name: equiformity, sign-design, token, and the type–token distinction, as in the list above. From here on, a shape of a mark is a sign-design.
+
+A row is marks written one after another. Brackets are marks. A bracketed row displays one nested figure. You can see which brackets match, and you can take the row apart into the inner figures. The figure (a • (b • c)) comes apart into the mark a and the figure (b • c). It does not also come apart into (a • b) and c.
+
+Expert name: unique readability. The nested figure is an abstract syntax tree. The row is its concrete syntax.
+
+An instruction has a fixed shape with holes. A hole is written as a box, □. A hole is not a mark. It never appears in a finished row. It stands for a whole row, and the same box in one instruction stands for the same row. When you use the instruction, you fill the box with a row of marks.
+
+Expert name: a hole is a schematic variable, also called a metavariable. Post's word is operational variable. In a grammar, the marks are the terminals and the holes are the variables.
+
+A derivation is a finite chain of rows. Each line is a starting row or comes from earlier lines by filling the holes of one instruction. You check a chain by inspecting it. Checking one chain does not tell you that no chain ends in some bad row. That second claim talks about every chain, including chains nobody has written. It is the closing note, not a step of the checker.
+
+Expert name: a formal system, and production rules, as in the list above. A grammar's variables are holes, as in the same-spelling line. A line of a derivation is sometimes called a theorem of that little system. This document does not use "theorem" that way. Section 7 defines it.
+
+Example. The only marks are a and b. The box □ is a hole, not a third mark.
+
+  R1. From a row □, you may write □ followed by the mark b.
+  R2. From a row that ends in the two marks b b, you may replace that ending by the mark a.
+
+Starting row: a.
+
+  1. a            starting row
+  2. a b          R1, with □ filled by the row a
+  3. a b b        R1, with □ filled by the row a b
+  4. a a          R2 from line 3
+
+Line 4 is allowed because line 3 ends in b b. A chain that jumps from a b to a a is not a derivation: R2 asks for two b marks, and a b has one. The box does not occur on any line. Only the marks a and b do.
+
+Sameness of shape is settled by looking. The checker will also treat two differently written figures as the same when one computes to the other. That relation is section 4. It is not sameness of shape.
+
+The a, b system was a picture of the shape: marks, instructions with holes, and a derivation you check line by line. Section 1 is the next formal system, in that same shape. Its rows are claims. The marks a and b stop here.
+
+================================================================================
+1. Claims, types, and contexts
+================================================================================
+
+Defined here:
+  name — a mark that picks out one entry. Here it picks out an entry in a context. A binder in section 3 and a declaration in section 5 are also picked out by a name. The label "Expert name" is not a name. It records a further usual word, and word is defined in the opening.
+  tag — the row made of a name, a colon, and a figure.
+  type — the figure A in the claim that t is an A. Section 2 says when A itself is a type: some universe is the type of A.
+  : — the sign in t : A. Read it as "is an" or "is a".
+  term — a figure the typing rules talk about. Both t and A are terms, because a type is a figure too.
+  typing judgment — the claim t : A, or the same claim under a context.
+  judgment — a typing judgment, or the computation claim that section 4 defines.
+  element — a figure t for which t : A holds. Also called an inhabitant of A.
+  inhabitant — an element.
+  context — the list of names already tagged with types. Written Γ.
+  Γ — a context.
+  ⊢ — the sign in Γ ⊢ t : A. Read it as "using the list Γ".
+  · — the empty context.
+  variable — a name tagged in the context. The variable rule says that name has the type it was tagged with.
+  fresh — not already in the context.
+  extend — the rule that appends one fresh name to a context, once the type it is tagged with is a type.
+
+Same spelling:
+  type — section 0 used this spelling only inside "type–token," for a sign-design. That use is retired. From here on, type is the figure A in a tag. It is not a word for a name, and it is not a kind of declaration.
+  variable — section 0 noted that a grammar calls a hole a variable. From here on, a variable is a name in a context.
+  x, A, t, Γ in an instruction — holes, the boxes of section 0. On a finished line those holes are filled. In the chains below, x and y are name-marks and A and B are type figures. The context is written out. The mark Γ does not appear on a finished line.
+
+Pointed at here:
+  ≡ — the sign in the computation claim Γ ⊢ t ≡ s. Section 4 gives that claim the word definitional equality.
+  binder — section 3, where a name first becomes visible only inside a figure.
+  kind — section 7. Which form a stored declaration has. The same-spelling line for type uses the word only to say that a type is not one of those forms.
+
+Section 0 was a picture of a formal system: marks, instructions with holes, and a derivation checked line by line. This section is the next formal system, in that same shape. The marks a and b are not used again.
+
+A name is a mark that picks out one entry. A tag is a row of three parts: a name, the mark :, and a figure. Write
+
+  t : A
+
+to say the figure t is an A. The figure A is the type of t. A context is the mark ·, or a row of tags separated by commas. A judgment is a row
+
+  Γ ⊢ t : A
+
+which says: using the list Γ, the figure t is an A. The colon and the turnstile cut each of these rows in one way. That is the unique readability of section 0. The order of a context is the order the names were introduced. A name may be used only after its tag appears.
+
+Expert name: t is a term. The claim t : A is a typing judgment. A figure of type A is an element, or an inhabitant, of A.
+
+A second shape of row is
+
+  Γ ⊢ t ≡ s
+
+It says the figures t and s compute to one figure. Section 0 promised that relation. Section 4 is its instruction. This section gives that row no instruction of its own.
+
+In the three instructions, the letters are holes.
+
+Empty. The starting row is: · is a context.
+
+Extend. From "Γ is a context," "A is a type," and "the name x is not in Γ," write "Γ, x : A is a context." Until section 2, the row "A is a type" is an assumption, written as its own line, the way a was a starting row in section 0.
+
+Variable. From a context in which the tag x : A occurs, write that context followed by ⊢ x : A. The instruction copies the tag. It does not write a different type.
+
+Expert name: a name that is not already in the list is fresh. Freshness is settled by looking, as sameness of shape was in section 0.
+
+A derivation from the empty context:
+
+  1. · is a context                         empty
+  2. A is a type                            assumption, until section 2
+  3. x is not in ·                          looking
+  4. x : A is a context                     extend from 1, 2, 3
+  5. x : A ⊢ x : A                          variable from 4
+
+Line 5 fills the holes. The marks on it are the name x, the colon, the figure A, and the turnstile. The name x was tagged with the type A and with nothing else. Anything obtained from x alone holds for an arbitrary figure of type A. Section 2 replaces line 2. It does not replace line 5.
+
+Two names. The row "B is a type" is still an assumption. The name y is a different mark from x.
+
+  1. · is a context                         empty
+  2. A is a type, and x is not in ·         assumption, and looking
+  3. x : A is a context                     extend
+  4. B is a type, and y is not in that context
+  5. x : A, y : B is a context              extend
+  6. x : A, y : B ⊢ x : A                   variable
+  7. x : A, y : B ⊢ y : B                   variable
+
+Rows that are not derivations, as the jump from a b to a a was not:
+
+  · ⊢ x : A
+    The variable instruction asks for the tag x : A already in the context. The empty context has no tag.
+
+  x : A ⊢ x : B
+    The only tag of the name x is the type A. The instruction copies A. It does not write B.
+
+  x : A, x : B as a context
+    Extend asks for a name that is not already there. The name x is already there.
+
+Section 3 is where a name can be made visible only inside one figure, and where a figure can be put in place of a name.
+
+================================================================================
+2. Universes
+================================================================================
+
+Defined here:
+  universe — a type whose elements are types. Written Sort u.
+  Sort — the word written for a universe. It is not the ordinary word for arranging things into groups.
+  universe level — the mark u in Sort u. Levels are compared by which is at most which.
+  successor — the level u+1, the next level after u.
+  max — max(u, v) is the greater of the two levels.
+  imax — the same as max, except that imax(u, 0) is 0.
+  ≤ — the sign in u ≤ v. It means u is at most v.
+  Prop — the word for Sort 0.
+  proposition — a figure of type Prop. A proof is a figure of a proposition. Section 6 is where Prop is treated differently from the other universes. Until then the word only picks out Sort 0.
+  proof — a figure whose type is a proposition.
+  Type — the word for Sort 1, the universe of ordinary types. Type u means Sort (u+1).
+  cumulativity — if a figure is a type of universe Sort u, and u is at most v, then it is a type of Sort v as well. A larger universe does not become a type of a smaller one.
+  Russell-style — "A is a type" is the judgment A : Sort u, not a separate form of claim.
+
+Same spelling:
+  Type — this capital word is Sort 1, one particular universe. The word type from section 1 is any figure A for which A : Sort u holds.
+  proof — ordinary English for a reason you give. Here a proof is a figure whose type is a proposition. Once claims are figures, it is the same idea.
+
+Pointed at here:
+  Nat — section 5. The cumulativity example below uses it as a mark.
+
+Section 1 left the line "A is a type" as an assumption. This section adds the marks Sort, Prop, and Type, and the instruction that earns that line. A type remains the figure A from section 1. What is new is a judgment that shows A itself to be a type.
+
+Some figures are types. A type is itself a figure, so it has a type of its own. The types of types are called universes and are written Sort u. Sort is the word written for a universe. The mark u is a universe level. Write u ≤ v when u is at most v. The next level after u is u+1, called the successor of u.
+
+Levels are built as follows.
+
+  0 is a level.
+  If u is a level, then u+1 is a level.
+  If u and v are levels, then max(u, v) is a level.
+  If u and v are levels, then imax(u, v) is a level.
+
+max(u, v) is the greater of the two. imax is the same, except that imax(u, 0) is 0. Section 3 uses imax. Section 6 says what the 0 case is for.
+
+Two abbreviations.
+
+  Prop    means Sort 0
+  Type    means Sort 1
+  Type u  means Sort (u+1)
+
+Prop is Sort 0. A proposition is a figure of type Prop, and a proof is a figure of a proposition. Section 6 gives the rules that treat Prop differently from Type. Until then these words only fix the universe. Type, with a capital, is Sort 1, the universe of ordinary types, such as the type of numbers. The word type from section 1 remains any figure whose type is some Sort u.
+
+Rule. In any context Γ,
+
+  Γ ⊢ Sort u : Sort (u+1)
+
+Examples.
+
+  · ⊢ Prop : Type
+  · ⊢ Type : Type 1
+  · ⊢ Type 1 : Type 2
+
+There is no rule Sort u : Sort u. In particular there is no rule Type : Type. Each universe has the next universe as its type.
+
+A type may be used at a higher level. If Γ ⊢ A : Sort u and u ≤ v, then Γ ⊢ A : Sort v. Expert name: cumulativity. The rule does not give a larger universe the type of a smaller one.
+
+Example, once numbers exist: Nat : Type, and also Nat : Type 1. The rule does not give Nat : Prop.
+
+Now the extend instruction of section 1 can be stated in full. A figure is a type when a derivation gives Γ ⊢ A : Sort u for some level u. Then, if the name x is not already in Γ,
+
+  Γ, x : A    is a context
+
+The first chain of section 1, with line 2 earned instead of assumed. Section 1 tagged x with a type that had been assumed. Here the type is itself tagged, with Sort 1, before x is tagged with it. The letters in the chain are marks chosen to fill the holes, as in section 1.
+
+  1. · is a context                              empty
+  2. · ⊢ Sort 1 : Sort 2                         universe rule, with u being 1
+  3. Sort 1 is a type                            from 2
+  4. the name A is not in ·                      looking
+  5. A : Sort 1 is a context                     extend from 1, 3, 4
+  6. A : Sort 1 ⊢ A : Sort 1                     variable, so A is a type
+  7. the name x is not in that context           looking
+  8. A : Sort 1, x : A is a context              extend
+  9. A : Sort 1, x : A ⊢ x : A                   variable
+
+Sort 1 is the word Type, so line 9 may be written A : Type, x : A ⊢ x : A. That is the context section 3 starts from.
+
+Expert name: these are Russell-style universes. "A is a type" is the judgment A : Sort u. It is not a separate form of claim. A type, the noun, is a figure A for which that judgment holds. The property of being a type is that same judgment. The property of being an element of A is t : A.
+
+================================================================================
+3. Functions, binders, and substitution
+================================================================================
+
+Defined here:
+  function — a figure that sends each figure of a domain to a result.
+  domain — the type A of the input of a function or a product.
+  body — the figure inside a binder. In a product, the body is the type of the result, and it may mention the input.
+  formation — the rule that builds a product and gives the product a type.
+  product — the figure Π x : A, B. Product here is not multiplication of numbers.
+  Π — the sign of a product. Read Π x : A, B as: for each x of type A, a result of type B.
+  dependent — the body mentions the input. A dependent function type is a product whose body mentions x. Also called a Π-type.
+  Π-type — a dependent function type.
+  bound — a name claimed by a binder. It is visible in the body and invisible outside.
+  free — a name that no binder in the figure claims.
+  binder — a part of a figure that claims a name. The binders are λ, Π, and let (section 4).
+  arrow — the sign →. A → B means Π x : A, B when x is not free in B.
+  non-dependent — the body does not mention the input. A non-dependent function type is an arrow.
+  introduction — the rule that builds a function. From a way to build the body once an arbitrary input is assumed, you get a function.
+  λ — the sign of a function. λ x : A, b is the function that takes x of type A and returns b.
+  lambda abstraction — the figure λ x : A, b. Lambda is the usual word for the sign λ.
+  elimination — the rule that uses a function. Applying the function to an argument of the domain yields a result.
+  application — the figure f a, the function f applied to the argument a.
+  conversion — the rule that a figure built at one type may be used at another type when the two types compute to one type.
+  well formed — the rules give the figure a type.
+  constant function — a function whose result ignores one of its inputs. Constant here means that ignoring. It is not the declared constant of section 7.
+  substitution — putting a figure in place of a free name of the same type.
+  capture — a free name of the figure you substitute landing under a binder that uses the same name, so the name no longer means what it meant.
+  capture-avoiding substitution — substitution that renames such a binder first. Renaming a binder to a name that does not occur free does not change the figure.
+  t[a/x] — the figure t with the figure a put in place of the free name x. The same brackets are used for any body, as in B[a/x].
+  free for — the figure t is free for x when no free name of t would be captured.
+  Curry–Howard correspondence — reading a proof as a term and a proposition as a type. Forming a function is the introduction rule for the arrow, and application is the elimination rule.
+  simply typed lambda calculus — the part of the system that uses only non-dependent arrows, with no dependent product and no packages. A package is defined in section 5.
+  id — the function λ A : Type, λ x : A, x, of type Π A : Type, A → A. Later sections reuse this name.
+  const — the constant function in the example below. The name const is used only there.
+  = beside a defined name — the stored body, as in id = λ A : Type, λ x : A, x. This is not the sign ≡ of definitional equality. The same sign between two figures of one type, as in n = zero below, is the package Eq of section 5.
+
+Pointed at here:
+  ≡ — the computation claim. Section 4 gives it the word definitional equality, and gives the rules.
+  implication — supplement S1's word for the arrow.
+  modus ponens — supplement S1's word for application, the elimination rule for the arrow.
+  zeroth-order logic — supplement S1.
+  universal quantification — supplement S2's word for a product whose body is a proposition.
+  first-order logic — supplement S2.
+  Nat, zero, and n = zero — section 5, where = between two figures is the package Eq. The failed step uses them only to show a name that is still needed.
+  declaration — section 5. The name id below is a declaration, an item handed to the checker under a name.
+  de Bruijn index — section 7, the numbers that carry out capture-avoiding substitution.
+
+Sections 1 and 2 can put a name in a context and copy its tag. They cannot yet build a figure that has the name inside it. This section adds four instructions: formation, introduction, elimination, and conversion. Conversion writes ≡. Section 4 is the instruction for that sign. The letters in the instructions are holes, as in section 1. The context A : Type, x : A at the end of section 2 is the one these instructions extend.
+
+A function sends a figure of type A to a result. The type of the result may mention the input. The type A of the input is the domain. The figure inside the binder is the body.
+
+Formation. If Γ ⊢ A : Sort u and Γ, x : A ⊢ B : Sort v, then
+
+  Γ ⊢ (Π x : A, B) : Sort (imax(u, v))
+
+Read Π x : A, B as: for each x of type A, a result of type B. The name x is bound in B. It is visible in B and invisible outside. The figure Π x : A, B is a product. Product here is not multiplication of numbers. In this product, A is the domain and B is the body.
+
+When x does not occur free in B, write A → B for Π x : A, B. The result type ignores the input.
+
+When Γ, x : A ⊢ B : Prop, the level of the product is imax(u, 0), which is 0, so the product itself has type Prop.
+
+Callout. Supplement S1 calls the arrow implication and writes the textbook rules for it. Supplement S2 calls a product into a proposition universal quantification and writes those rules. The words zeroth-order logic and first-order logic are defined in those supplements. The checker implements Π. It does not implement the lists.
+
+Expert name: Π x : A, B is a dependent function type, a Π-type. A → B is a non-dependent function type. A product into Prop is what S2 calls universal quantification.
+
+Introduction. If Γ, x : A ⊢ b : B and the product is well formed, meaning the formation rule has already given it a type, then
+
+  Γ ⊢ (λ x : A, b) : (Π x : A, B)
+
+The name x is bound in b. From a way to build b once an arbitrary x : A is assumed, you get a function. Expert name: λ x : A, b is a lambda abstraction.
+
+Elimination. If Γ ⊢ f : (Π x : A, B) and Γ ⊢ a : A, then
+
+  Γ ⊢ f a : B[a/x]
+
+B[a/x] means B with the figure a put in place of the free name x. The figure f a is an application.
+
+Conversion. If Γ ⊢ t : A and Γ ⊢ A ≡ B and Γ ⊢ B : Sort u, then Γ ⊢ t : B. A figure built at one type may be used at another when the two types compute to one type. Section 4 defines ≡.
+
+Expert name: f a is application. The last rule is the conversion rule. Reading a proof as a term, and a proposition as a type, is the Curry–Howard correspondence. In that reading, λ is the introduction rule for the arrow and application is the elimination rule. Supplement S1 calls that elimination modus ponens. The part that uses only non-dependent arrows, with no dependent product and no packages, is the simply typed lambda calculus.
+
+One derivation, continuing line 9 of section 2. The context A : Type is in hand, and the variable instruction gives A : Type ⊢ A : Sort 1, so A is a type. The name x is fresh. The body A does not contain x, so the product may be written with an arrow.
+
+  1. A : Type, x : A is a context                 extend
+  2. A : Type, x : A ⊢ x : A                      variable
+  3. A : Type ⊢ (A → A) : Sort 1                  formation
+  4. A : Type ⊢ (λ x : A, x) : (A → A)            introduction from 2 and 3
+
+Line 4 is the identity at one fixed type. The next example binds the type as well. Its name is id, a declaration. Section 5 says what handing the checker a declaration comes to. Until then, id = records the stored body, as the list above says.
+
+Examples.
+
+  id : Π A : Type, A → A
+  id = λ A : Type, λ x : A, x
+
+The inner arrow does not depend on x. The outer product does depend on A. Then
+
+  id Nat : Nat → Nat
+  id Nat zero : Nat
+
+once Nat and zero exist. Section 5 introduces them. The checker tests in section 8 use this same id.
+
+A constant function, whose result ignores the second input. Constant here means the result ignores an input. Section 7 uses constant for a declared name. That is a different job.
+
+  const : Π A : Type, Π B : Type, A → B → A
+  const = λ A : Type, λ B : Type, λ x : A, λ y : B, x
+
+A failed step. Nat, zero, and the sign = are defined in section 5. Here you only need to see that one name mentions another. The context
+
+  n : Nat, h : n = zero
+
+contains a particular number and a fact about that number. The figure h has type n = zero. Dropping n and keeping h is illegal, because h mentions n. The legal function takes both:
+
+  λ n : Nat, λ h : n = zero, h
+    : Π n : Nat, (n = zero → n = zero)
+
+That says every number which is zero is zero. It does not say every number is zero.
+
+Substitution and capture.
+
+A name is free in a figure when no binder in the figure claims it. The binders are λ, Π, and let (section 4). You may replace a free name x by a figure t of the same type. If a free name of t would land under a binder that uses the same name, rename that binder first. Renaming a binder to a name that does not occur free does not change the figure.
+
+Expert name: capture-avoiding substitution. The figure t is free for x when no free name of t would be captured.
+
+Legal. In λ y : A, x the name x is free and y is bound. Replacing x by a yields λ y : A, a.
+
+Already bound. In λ x : A, x there is no free x. Replacing inside the binder to get λ x : A, a is a different figure, not a substitution into this one.
+
+Capture. In λ y : A, x, replacing the free x by the figure y yields λ y : A, y if you do not rename. The y you put in has been caught by the binder and no longer means the y you had. Rename first. The result is λ z : A, y.
+
+Section 7 stores binders so that this renaming is done by numbers rather than by names. Those numbers are de Bruijn indices, defined there. The rule here is the one the numbers must obey.
+
+================================================================================
+4. Computation
+================================================================================
+
+Defined here:
+  definitional equality — the claim Γ ⊢ t ≡ s. It says t and s compute to one figure. The sign is ≡.
+  ≡ — the sign of definitional equality. It is not the sign = of a stored body (section 3) and not the sign = of the package Eq (section 5).
+  well typed — the same as well formed in section 3: the rules give the figure a type in Γ.
+  equivalence — definitional equality is an equivalence: it is reflexive, symmetric, and transitive.
+  reflexive — t ≡ t.
+  symmetric — from t ≡ s you may conclude s ≡ t.
+  transitive — from t ≡ s and s ≡ r you may conclude t ≡ r.
+  congruence — if two figures are equal, figures built from them in the same way are equal.
+  reduction — a step that replaces a figure by the one it computes to. β, ζ, and δ are reductions. Section 5 adds ι.
+  β — the reduction (λ x : A, b) a ≡ b[a/x]. Also called β-reduction.
+  β-reduction — the reduction β.
+  η — the equality (λ x : A, f x) ≡ f when x is not free in f. Also called η-conversion. It is not a step that produces a weak head normal form. Section 7 uses it when comparing functions.
+  η-conversion — the equality η.
+  let — the figure let x : A := v ; b. It binds x in b and records that x stands for v.
+  ζ — the reduction let x : A := v ; b ≡ b[v/x]. Also called ζ-reduction.
+  ζ-reduction — the reduction ζ.
+  δ — the reduction that replaces a defined name by its stored body. Also called δ-reduction. Section 7 says which names may be opened.
+  δ-reduction — the reduction δ.
+  defined name — a name stored with a body. Section 7 calls the store the environment and says which bodies may be opened.
+  environment — the store of declarations. Section 7 lists the kinds of entry.
+  head — the outermost part of a figure, not stepping inside its arguments.
+  weak head normal form — the figure you get when no computation rule applies at the head. The checker reduces each side to that form and compares the heads.
+  unfold — replace a defined name by its body. That is the δ step.
+  folded — stored so that δ does not open the body. Section 7 stores a theorem folded.
+
+Pointed at here:
+  Nat, zero — section 5. They fill the examples below.
+  = — a stored body, section 3, or the package Eq, section 5. The rules in this section use ≡.
+  ι — section 5, the reduction for a recursor on a constructor.
+  package — section 5.
+  kind — section 7. Which form a stored declaration has. This section says the environment has entries of those forms.
+
+Section 3 wrote the conversion instruction with ≡ and left the rules of ≡ for later. This section is those rules. β is the substitution of section 3, used as one computation step. The rows in the examples use Nat and zero as marks. Section 5 defines those marks. The steps do not depend on what Nat is.
+
+The judgment Γ ⊢ t ≡ s is definitional equality. The conversion rule of section 3 is the only place a proof uses it. The checker decides it by computation, not by search.
+
+The relation is generated by the following rules. The figures in each rule are well typed in Γ, that is, well formed as section 3 uses those words.
+
+Equivalence. t ≡ t, so the relation is reflexive. From t ≡ s conclude s ≡ t, so it is symmetric. From t ≡ s and s ≡ r conclude t ≡ r, so it is transitive.
+
+Congruence. The relation passes inside the parts of a figure.
+
+  from f ≡ f' and a ≡ a' conclude f a ≡ f' a'
+  from b ≡ b' conclude (λ x : A, b) ≡ (λ x : A, b')
+  from A ≡ A' and B ≡ B' conclude (Π x : A, B) ≡ (Π x : A', B')
+  from v ≡ v' and b ≡ b' conclude
+    (let x : A := v ; b) ≡ (let x : A := v' ; b')
+
+β. Apply a function by substituting the argument for the bound name.
+
+  (λ x : A, b) a  ≡  b[a/x]
+
+η. A function equals the function that applies it.
+
+  (λ x : A, f x) ≡ f     when x is not free in f
+
+let and ζ. A local name may be opened. If Γ ⊢ v : A and Γ, x : A ⊢ b : B, then
+
+  Γ ⊢ (let x : A := v ; b) : B[v/x]
+
+and
+
+  let x : A := v ; b  ≡  b[v/x]
+
+δ. A defined name computes as its definition. If the environment, the store of declarations, says the name c has body v, then c ≡ v. Section 7 lists the kinds of entry in that store, and says which defined names the checker unfolds and which it leaves folded. The sign = in "c = v" here is the store's record of a body, not yet the package of section 5.
+
+Expert name: β-reduction, η-conversion, ζ-reduction, δ-reduction. The checker does not build a search over these rules. It reduces both sides at the head and compares the heads. A head is the outermost part, not an argument. The figure you stop on is a weak head normal form. Section 7 is that procedure. Examples below use Nat and zero, which section 5 defines.
+
+Examples.
+
+  (λ x : Nat, x) zero                         ≡  zero                 β
+  (λ x : Nat, λ y : Nat, x) zero              ≡  (λ y : Nat, zero)    β
+  id                                          ≡  (λ A : Type, λ x : A, id A x)
+                                                                          η
+  let x : Nat := zero ; x                     ≡  zero                 ζ
+  let f : Nat → Nat := (λ n : Nat, n) ; f zero ≡ zero                 ζ, then β
+
+Congruence gives
+
+  (λ x : Nat, x) zero  ≡  (λ y : Nat, y) zero
+
+because renaming a binder does not change the figure, and the arguments match.
+
+================================================================================
+5. Packages built by constructors
+================================================================================
+
+Defined here:
+  declaration — an item you hand the checker under a name. The name is a mark, as in section 1, stored with the declaration rather than in a context. This section's declarations are packages. Section 7 lists every kind of declaration.
+  scheme — the one shared set of rules for every package. Numbers, equality, and "and" are declarations fed to it, not further schemes.
+  package — a new type, introduced by giving a name to each way to build an element. Also called an inductive type.
+  inductive type — a package.
+  constructor — one way to build an element of a package.
+  parameter — a name fixed for the whole package. Every constructor uses the same parameters.
+  index — a name that may differ from one constructor to another. This is a package index. Section 7's de Bruijn index is a different job.
+  recursor — the method that inspects an element by saying what to do on each constructor. Also called an eliminator.
+  eliminator — a recursor.
+  ι — the reduction of a recursor on a constructor: it steps to the branch for that constructor. Also called ι-reduction.
+  ι-reduction — the reduction ι.
+  pattern matching — a way of writing a recursor. The checker stores the recursor, not that way of writing.
+  strictly positive — the allowed way for a constructor's argument type to mention the package being defined. The package occurs strictly positively in itself. If it occurs strictly positively in R and does not occur in A, then it occurs strictly positively in A → R. It does not occur strictly positively in R → A.
+  positivity — the check that every occurrence of the package in a constructor's argument types is strictly positive. Also called the strict positivity test.
+  motive — the function from the indices and an element to a universe, saying what type the inspection returns at that element.
+  minor premise — one branch of the recursor, the branch for one constructor.
+  branch — a minor premise.
+  structure η — an optional extra equality for a package with exactly one constructor: an element equals the constructor applied to its projections. The minimal checker skips it.
+  projection — a figure that reads one argument of that single constructor back out of an element. The argument is a field of the element.
+  field — one argument of the single constructor, in the structure-η equation.
+  proj₁, proj₂ — the projections in the structure-η equation. proj₁ s is the first field of s, and proj₂ s is the second.
+  _ — a bound name the body does not use. λ _, C is a function that ignores its input and returns C.
+  False — the package with no constructors, of type Prop. False.rec is its recursor.
+  Nat — the package of numbers, with constructors zero and succ. It is not Peano arithmetic.
+  zero — the constructor of type Nat that is the number zero.
+  succ — the constructor of type Nat → Nat. succ n is the next number after n.
+  Nat.rec — the recursor of Nat.
+  primitive recursion — Nat.rec when the motive lands in a universe of types.
+  induction — Nat.rec when the motive lands in Prop.
+  Peano arithmetic — a separate list of axioms about numbers, written in the shape supplement S2 describes. You do not implement that list. Nat is not that list.
+  add — addition of numbers, defined from Nat.rec in the example below.
+  Eq — the package of propositional equality. Eq α a b is a proposition. Write a = b for it. One constructor, refl, builds a = a.
+  = — the sign of Eq. It is not the sign ≡ of definitional equality.
+  propositional equality — the package Eq. A proof of a = b is not the judgment t ≡ s. Supplement S2 uses this word.
+  refl — the constructor of Eq. refl α a proves a = a.
+  Eq.rec — the recursor of Eq.
+  Or — the package with two constructors, inl and inr, of type Prop → Prop → Prop. Write A ∨ B for Or A B.
+  ∨ — the sign for Or.
+  inl — the constructor that builds A ∨ B from a proof of A.
+  inr — the constructor that builds A ∨ B from a proof of B.
+  Bad — the illegal package in the positivity test, with constructor mk : (Bad → Nat) → Bad. The checker must reject it.
+  mk — the constructor name in the Bad example, and, in supplement S2, the constructor of a dependent pair. The two uses are labels in two different declarations.
+
+Same spelling:
+  index — a package index, as above. A de Bruijn index, section 7, is a number that stands for a binder.
+  = — propositional equality when it stands between two figures of one type, the package Eq. The sign ≡ is definitional equality. A definition such as id = λ … uses the same sign for a stored body, as section 3 recorded. A stored body is not this package.
+  mk — the label in the Bad example. Supplement S2 uses mk again as the constructor of Sigma.
+
+Pointed at here:
+  zeroth-order logic — supplement S1. The callout below only points at it.
+  ex falso — supplement S1's word for the False recursor.
+  first-order logic — supplement S2.
+  kind — section 7. Which form a stored declaration has. The declaration line above uses the word.
+
+Sections 3 and 4 used Nat, zero, and the row n = zero as marks, and left their introduction to this section. The checker does not have a special case for numbers, for equality, or for "and." It has one scheme. A package is a new type, introduced by giving the names of the ways to build an element. Each way is a constructor. Numbers and equality are declarations you feed to that scheme, and they are the tests in this section.
+
+A declaration of a package gives names to the parameters, which stay fixed, and to the indices, which may vary from one constructor to another. It then gives names to the constructors. You inspect an element only by saying what to do on each constructor. That method is the recursor. On a constructor, the recursor computes by the ι rule: it steps to the branch for that constructor.
+
+Expert name: an inductive type. The inspection method is a recursor, or an eliminator. The computation step is ι-reduction. Pattern matching is a way of writing a recursor. The checker stores the recursor, not that way of writing.
+
+Positivity, the check you code.
+
+A constructor's type is a chain of products ending in the package being defined. Walk that chain from the outside. For each argument type, walk the argument.
+
+  An argument type is allowed when every occurrence of the package in it is strictly positive.
+  The package occurs strictly positively in itself, applied to arguments that do not mention it in a bad place.
+  If it occurs strictly positively in R, and it does not occur in A, then it occurs strictly positively in A → R.
+  It does not occur strictly positively in R → A. That occurrence is an input to a function.
+
+Reject the declaration otherwise.
+
+Illegal, and a test the checker must reject:
+
+  Bad : Type
+  mk : (Bad → Nat) → Bad
+
+Bad occurs as the input of Bad → Nat.
+
+Legal:
+
+  succ : Nat → Nat
+
+Nat occurs as an argument of succ, and that argument's type is Nat itself, which is strictly positive. Nat does not occur to the left of an arrow inside the argument.
+
+Expert name: the strict positivity test, as in the list above.
+
+The recursor type, the recipe you code.
+
+Write I for the package. Parameters are fixed and are not repeated in the recipe below; thread them through every occurrence of I. Indices are written i. A constructor c has argument types A1, A2, … and ends at I applied to some index values.
+
+The motive is a function from the indices and an element of I to a universe:
+
+  M : Π i, I i → Sort u
+
+Each constructor gives one branch, a minor premise. Walk the constructor's arguments in order. When an argument is not an element of I, the branch takes that argument. When an argument y is an element of I at some indices j, the branch takes y and also takes M j y, the result of inspecting y. The branch's result is M at the indices of this constructor, applied to the constructed element.
+
+After the branches, the recursor takes the indices and the element being inspected, and returns the motive at that element.
+
+ι. The recursor applied to a motive, to the branches, and to a constructor, computes to that constructor's branch applied to the constructor's arguments and to the recursive results. A constructor with no arguments computes to the corresponding branch with no further arguments.
+
+Structure η, one extra computation for a package with exactly one constructor mk. An element equals the constructor applied to the projections of its fields. A projection reads one field, one argument of that constructor, back out of the element.
+
+  s ≡ mk (proj₁ s) (proj₂ s) …
+
+The minimal checker can skip structure η. Record the skip. Nothing in the tests below needs it.
+
+Four declarations the checker must accept. They are tests of the recipe, not four new mechanisms.
+
+False. No constructors, no indices.
+
+  False : Prop
+  False.rec : Π M : (False → Sort u), Π h : False, M h
+
+There is no ι step, because no element of False can be built. The typing rule is still there. From an element of False you may build an element of any type. Taking M to ignore its argument, M = λ _, C, gives the shorter form Π C : Sort u, False → C.
+
+Callout. Supplement S1 calls False the false proposition of zeroth-order logic, and calls this recursor ex falso. The checker only sees a package with no constructors.
+
+Nat. No parameters, no indices.
+
+  Nat : Type
+  zero : Nat
+  succ : Nat → Nat
+
+  Nat.rec :
+    Π M : (Nat → Sort u),
+    M zero →
+    (Π n : Nat, M n → M (succ n)) →
+    Π n : Nat, M n
+
+ι:
+
+  Nat.rec M z s zero      ≡  z
+  Nat.rec M z s (succ n)  ≡  s n (Nat.rec M z s n)
+
+The second argument of s is the recursive result. It is present because the argument of succ is a Nat.
+
+Addition is a definition that uses the recursor. It is a test of ι and of δ together.
+
+  add : Nat → Nat → Nat
+  add = λ m : Nat, λ n : Nat,
+          Nat.rec (λ _, Nat) n (λ k : Nat, λ r : Nat, succ r) m
+
+  add zero n      ≡  n
+  add (succ m) n  ≡  succ (add m n)
+
+Expert name: Nat.rec is primitive recursion when the motive lands in a universe of types, and induction when the motive lands in Prop. This package is not Peano arithmetic. Peano arithmetic is a separate list of axioms about numbers, written in the shape supplement S2 describes. You do not implement that list.
+
+Eq. One parameter group and one index. The type α and the left element a stay fixed. The right element varies.
+
+  Eq : Π α : Sort u, α → α → Prop
+  refl : Π α : Sort u, Π a : α, Eq α a a
+
+Write a = b for Eq α a b.
+
+  Eq.rec :
+    Π α : Sort u, Π a : α,
+    Π M : (Π b : α, (a = b) → Sort v),
+    M a (refl α a) →
+    Π b : α, Π h : (a = b), M b h
+
+ι:
+
+  Eq.rec α a M m (refl α a)  ≡  m
+
+Callout. a = b is propositional equality. Supplement S2 calls it the equality of first-order logic. It is a proof, not the judgment t ≡ s. If t ≡ s, then refl is a proof of t = s, by conversion. A proof of t = s does not by itself make t ≡ s. The checker stores Eq as a package with one constructor.
+
+Or. Two constructors, no indices. Included because section 6 will refuse to inspect it into a type.
+
+  Or : Prop → Prop → Prop
+  inl : Π A : Prop, Π B : Prop, A → Or A B
+  inr : Π A : Prop, Π B : Prop, B → Or A B
+
+Write A ∨ B for Or A B. The recursor has one branch for inl and one for inr. Section 6 restricts the motive.
+
+================================================================================
+6. Propositions
+================================================================================
+
+Defined here:
+  impredicativity — a product whose body is a proposition is itself a proposition, however large the domain's universe is. This is the imax rule of section 2, stated on its own so the checker can test it. Expert name: impredicativity of Prop.
+  predicative — a product of ordinary types is never given a smaller universe than its domain. The universes Type, Type 1, Type 2, and so on are predicative. imax does not pull those products down to Prop.
+  proof irrelevance — any two proofs of the same proposition are equal by definitional equality. You still check each proof. You do not open them to decide the equality.
+  large elimination — using a recursor to build a result in a universe larger than Prop.
+  subsingleton — a package in Prop with no constructor, or exactly one, whose arguments are all propositions or indices. Only a subsingleton package allows large elimination. Also called the subsingleton criterion.
+  subsingleton criterion — the test just stated.
+
+Section 2 introduced the word Prop, which means Sort 0, and left its special rules for later. A figure of type Prop is a proposition, and a figure of that proposition is a proof. Section 3 already used one consequence: when the body of a product is a proposition, imax puts the product in Prop. Section 5 built False, Eq, and Or as ordinary packages. This section adds the three instructions that treat Prop differently from Type. All three are checks in the program.
+
+A product into a proposition is a proposition. If Γ, x : A ⊢ B : Prop, then
+
+  Γ ⊢ (Π x : A, B) : Prop
+
+however large the level of A is. This is the imax rule of section 2, stated on its own so the checker can test it.
+
+Example. Π P : Prop, P → P has type Prop. Its proof is λ P : Prop, λ h : P, h. The same shape at Type, namely Π A : Type, A → A, has type Type 1, not Type.
+
+Expert name: impredicativity of Prop. The universes Type, Type 1, Type 2, and so on are predicative: a product there is never given a smaller universe than its domain.
+
+Any two proofs of the same proposition compute as the same proof. If P : Prop and h : P and k : P, then
+
+  h ≡ k
+
+The checker uses this as a shortcut in definitional equality. Section 7 says where in the procedure it applies. You still check the type of a proof. You do not need to look inside two proofs to decide they are equal.
+
+Expert name: proof irrelevance.
+
+A recursor of a package in Prop may build a result in a larger universe only in one case. The package has no constructor, or exactly one, and every argument of that constructor is itself a proposition or an index.
+
+Tests.
+
+  False has no constructor. False → Nat is legal.
+  Eq has one constructor, and the part that varies is the index. A use of Eq.rec may produce a type.
+  Or has two constructors. A motive for Or.rec that returns Nat is illegal. There is no function of type A ∨ B → Nat which returns zero on inl and one on inr.
+
+Expert name: large elimination, allowed only for a subsingleton inductive. The test is the subsingleton criterion.
+
+Callout. With these three rules, the packages False, Or, and the arrow are enough for the zeroth-order rules in supplement S1. The checker does not grow a new part for them.
+
+================================================================================
+7. The checker
+================================================================================
+
+Defined here:
+  kind — which form a stored declaration has. The kinds are a definition, an axiom, a package, a constructor, and a recursor. A theorem is a definition stored folded. It is not a further kind. A kind is not a type, and it is not a name.
+  level parameter — a name standing for a universe level, not a computed level. Two level parameters are equal only when they are the same name.
+  bound variable — a bound name stored as a number. 0 is the nearest binder, 1 the next, and so on.
+  de Bruijn index — that number. You do not rename binders while the checker runs. Entering a binder shifts the numbers: every bound number in a value carried under a binder goes up by one. This is the capture rule of section 3, carried by the way the figures are stored.
+  shift — add one to every bound number when a value is carried under a binder, or subtract one when a binder is removed.
+  free variable — a name from the context, stored as that name.
+  constant — a declared name plus a list of levels. This is not the constant function of section 3.
+  definition — an environment entry with level parameters, a type, a body, and a flag saying whether the body may be unfolded.
+  flag — the mark on a definition that says the body may be unfolded, or may not.
+  unfoldable — the flag that allows δ. A theorem is stored not unfoldable, which section 4 called folded.
+  theorem — a definition that is checked and then stored folded, so later uses see the type and do not read the body.
+  axiom — as in the opening: a starting claim with no proof. Stored here as level parameters and a type, and no body. The checker accepts one only when you listed the name. It has none built in. Supplement S3 describes axioms you may later choose to list. They are not part of this program.
+  ι equation — a stored computation rule for a recursor on a constructor, the ι rule of section 5.
+  instantiation — the procedure that substitutes a value for bound variable 0.
+  instantiate — run instantiation.
+  weak head reduction — the procedure that reduces at the head until a weak head normal form remains, as section 4 called that form.
+  stuck figure — a free variable or a constant that you did not unfold, possibly applied to arguments. A stuck figure is a head at which reduction stops.
+  guard — the check that refuses to unfold a constant you are already unfolding in this walk, so a definition such as c = c does not loop.
+  infer — the procedure that finds a type for a figure.
+  check — the procedure that says yes when the inferred type of a figure equals, by definitional equality, a type you asked about.
+  stream — the declarations in order. Each one is checked in the environment so far, then added. A later declaration may use an earlier one. It may not use a later one.
+  slice — one of the six pieces below, if you build the program in that order.
+
+Same spelling:
+  kind — the form of a stored declaration, as above. Section 1's type is the figure A in t : A. A name, also section 1, is the mark that picks out one entry. A word, as the opening defined it, is a spelling in this document.
+  constant — a declared name plus levels. Section 3's constant function is a function whose result ignores an input.
+  index — a de Bruijn index is a bound-variable number. A package index, section 5, is a name that may vary between constructors.
+  parameter — a level parameter is a name for a universe level. A package parameter, section 5, is a name fixed for a whole package.
+  theorem — a folded declaration, as above. Section 0 set aside the older habit of calling any produced line a theorem.
+  = in "c = c" — a stored body, as in section 4. It is not the Eq package.
+
+Sections 0 through 6 are instructions a person follows on a page. A claim is accepted when a derivation's every line comes from one of those instructions. This section is those same instructions as procedures. The procedures say yes exactly when such a derivation exists. The procedures are called by English words, not a programming language.
+
+What you store.
+
+A level is one of: 0, the successor of a level, max of two levels, imax of two levels, or a level parameter, which is a name.
+
+A figure is one of:
+
+  Sort of a level
+  a bound variable, stored as a number
+    0 means the nearest binder, 1 the next, and so on
+  a free variable, stored as a name, for names in the context
+  a constant, a declared name plus a list of levels
+  an application of a figure to a figure
+  a function, storing the domain and the body
+    the bound name is only for display; the number is what the body uses
+  a product, stored the same way
+  a let, storing the type, the value, and the body
+
+Expert name: the numbers are de Bruijn indices, as in the list above. Entering a binder shifts the numbers. You do not rename binders while the checker runs.
+
+A context is a list of pairs of a name and a type, innermost last. Bound variable 0 in a body refers to the last entry. Looking under a binder means appending one entry.
+
+An environment is a table from a declared name to one of:
+
+  a definition: level parameters, a type, a body, and a flag saying whether the body may be unfolded
+  an axiom: level parameters and a type, and no body
+  a package: level parameters, parameters, indices, the type, and the constructors
+  a constructor: the package it belongs to, and its type
+  a recursor: the package it belongs to, its type, and the ι equations
+
+Each of those five is a kind: the form of the stored entry. The name is the mark the table uses to find the entry. A type stored in the entry is the figure A from section 1.
+
+The minimal checker accepts an axiom only when you have listed that name yourself. It has no axioms built in. Supplement S3 describes axioms you may later choose to list, and it is not part of this program.
+
+Substituting a value for bound variable 0.
+
+Walk the figure. A bound variable 0 becomes the value. A bound variable n+1 becomes bound variable n, because one binder has been removed. Under a function, a product, or a let, increase every bound number in the value by one before walking the body, then walk the body with the nearest binder left as it is. Free variables and constants stay as they are.
+
+Expert name: instantiation.
+
+Weak head reduction.
+
+Given a figure, repeat the first step that applies, then stop.
+
+  An application of a function reduces by β: substitute the argument for bound variable 0 in the body.
+  A let reduces by ζ: substitute the value for bound variable 0 in the body.
+  A constant flagged as unfoldable reduces by δ to its body, after substituting the levels it was applied to.
+  A recursor applied far enough to expose a constructor reduces by ι to the matching branch, as in section 5.
+  Otherwise stop.
+
+Do not unfold a constant you are already unfolding in this walk. That check is the guard. A definition such as c = c would otherwise loop. Computation that meets the same package again goes through a recursor, whose ι step removes one constructor and so gets smaller.
+
+Expert name: the figure you stop on is a weak head normal form.
+
+The head is a Sort, a product, a function, or a stuck figure. A stuck figure is a free variable or a constant that you did not unfold, possibly applied to arguments.
+
+Deciding t ≡ s at a known type.
+
+You are given a type T that both figures are supposed to have.
+
+  If T is a proposition, answer yes.
+    T is a proposition when the type of T reduces to Sort 0.
+    This is proof irrelevance. Both figures must already have been checked at T.
+    Two propositions are not identified by this shortcut.
+    Their type is Prop, and the type of Prop is Type, which is Sort 1, not Sort 0.
+
+  Otherwise reduce both figures to weak head form and compare the heads.
+
+  Two Sorts are equal when their levels are equal.
+    Compute max and imax. Treat a level parameter as equal only to itself.
+
+  Two products are equal when their domains are equal and their bodies are equal.
+    Compare the domains at the type Sort of the domain.
+    To compare the bodies, extend the context by one fresh element of the domain and substitute that element for bound variable 0 in each body.
+
+  Two functions are equal when their bodies are equal under the same extension.
+    The η rule is the extra case: a function λ x, f x equals f when x is not free in f. In numbers, f applied to bound variable 0 equals the body.
+
+  Two applications are equal when the functions are equal and the arguments are equal, argument by argument.
+  Two free variables are equal when they are the same context entry.
+  Two constants are equal when they are the same declaration and they carry equal levels.
+  Every other pair of heads is a no.
+
+Inferring a type.
+
+  Sort u has type Sort (u+1).
+  A free variable has the type stored in the context.
+  A constant has its declared type, with the supplied levels substituted for its level parameters.
+  An application f a: infer a type for f, reduce it to a product Π x : A, B, check that a has type A, and substitute a for x in B. That result is the type of the application.
+  A function λ x : A, b: check that A is a type. Extend the context by x : A and infer a type B for the body. The function's type is Π x : A, B, provided that product is well formed.
+  A product Π x : A, B: check that A has type Sort u. Extend the context and check that B has type Sort v. The product's type is Sort (imax(u, v)).
+  A let x : A := v in b: check that v has type A. Extend the context by x : A and infer the type of b. Substitute v for x in that type.
+
+Checking a figure t against a type A.
+
+Infer a type B for t. Answer yes when B ≡ A. For the equality test, the known type of B and of A is the Sort you inferred for them.
+
+Checking a package declaration.
+
+Check that the declared type of the package is a Sort. Check each constructor's type under the package's parameters, and run the positivity walk of section 5. Build the recursor type by the recipe and store it. Store each constructor. Reject the declaration if positivity fails or a constructor does not end in the package.
+
+Checking a definition c : A := v.
+
+Check that A is a type. Check that v has type A. Store c as unfoldable, with body v.
+
+Checking a theorem c : A := v.
+
+Check it as a definition, then store it as not unfoldable. Later uses see the type and do not read the body. Proof irrelevance makes the body unnecessary for equality when A is a proposition. You still had to check the body once.
+
+Checking a stream.
+
+Start from the empty environment. For each declaration, check it in the environment so far, then add it. A later declaration may use an earlier one. It may not use a later one.
+
+Order of work, if you build the program in slices.
+
+  1. Figures, numbers for binders, and substitution.
+     Test: substituting a for bound variable 0 in λ y, (the bound variable numbered 1) yields λ y, a, with a shifted under the binder.
+  2. Contexts, and inferring types for Sort, variables, products, functions, and applications.
+     Test: λ A : Type, λ x : A, x has type Π A : Type, A → A.
+  3. Weak head reduction and definitional equality for β.
+     Test: (λ x : Nat, x) zero ≡ zero, once Nat and zero are declared, or written in by hand for this test.
+  4. Definitions and δ.
+     Test: a defined id, applied to zero, reduces to zero.
+  5. Packages, positivity, the recursor recipe, and ι.
+     Test: Nat as in section 5, and add zero n ≡ n.
+     Test: Bad is rejected.
+  6. The three Prop checks.
+     Test: Π P : Prop, P → P has type Prop.
+     Test: two different proofs of the same proposition compare equal.
+     Test: a recursor for Or whose motive is Nat is rejected.
+     Test: False.rec whose motive is Nat is accepted as a type, though you still cannot build the argument of type False.
+
+What this minimal checker does not do. Supplement S4 is the list, next to what the real con-leche checker adds. You can stop after the six slices without any of that list.
+
+================================================================================
+8. A run of the checker
+================================================================================
+
+Defined here:
+  def — a label on a declaration you check as a definition, section 7, and store unfoldable.
+  inductive — a label on a package declaration. The word is the inductive type of section 5.
+  each — the name of the one folded declaration in run 3. That name is not used again.
+
+The words def, theorem, and inductive in the runs are those labels. They are not a programming language. Theorem is the folded declaration of section 7.
+
+The four runs use marks and instructions from earlier sections. Run 1 is the name id from section 3, checked with the universes of section 2. Run 2 adds Nat from section 5 and the computation of section 4. Run 3 stores a theorem folded, and uses Eq together with proof irrelevance. Run 4 rejects Bad, and rejects a motive that section 6 forbids. Each step says which procedure from section 7 it uses.
+
+Run 1. The identity function.
+
+  def id : (Π A : Type, A → A) := λ A : Type, λ x : A, x
+
+Check the declared type. Type is Sort 1, which has type Sort 2, so Type is a type. Under A : Type, the variable rule gives A : Sort 1, so A is a type. The arrow A → A is a product whose domain and body are both that A, and the product has type Sort 1. The outer product over A therefore has type Sort (imax(1, 1)), which is Sort 1. The declared type is a type.
+
+Check the body against that type. The body is a function. Extend by A : Type. The inner function extends by x : A and its body is x, whose type is A by the variable rule. So the inner function has type A → A, and the outer function has type Π A : Type, A → A. That matches the declared type by the equality rules for Sort and for products. No reduction is required.
+
+Store id as unfoldable.
+
+Run 2. Apply it, after Nat and zero are stored as in section 5.
+
+Infer a type for id Nat zero. The constant id has type Π A : Type, A → A. Nat has type Type, so the application id Nat has type Nat → Nat, by substituting Nat for A. zero has type Nat, so id Nat zero has type Nat.
+
+Decide whether the figure computes to zero. Weak head reduction unfolds id, then applies β twice:
+
+  id Nat zero
+    ≡ (λ A, λ x, x) Nat zero
+    ≡ (λ x, x) zero
+    ≡ zero
+
+So id Nat zero ≡ zero at type Nat. The type Nat is not a proposition. The shortcut does not apply. The computation does.
+
+Run 3. A theorem, stored folded.
+
+  theorem each : (Π n : Nat, n = n) := λ n : Nat, refl Nat n
+
+Check the type, a product into a proposition, so the type itself has type Prop. Check the body. refl Nat n has type n = n by the stored constructor type of refl, after substituting the level, Nat, and n. The body's type matches. Store each as not unfoldable.
+
+Later, each zero has type zero = zero. Weak head reduction does not open the body. If you compare each zero with refl Nat zero at the type zero = zero, the type is a proposition, so the equality check answers yes without unfolding.
+
+Run 4. Rejections the tests must produce.
+
+  inductive Bad : Type where mk : (Bad → Nat) → Bad
+
+The positivity walk finds Bad to the left of an arrow in the argument of mk. Reject the declaration. Do not store a recursor.
+
+  A motive of type A ∨ B → Nat for Or.rec
+
+Or is in Prop and has two constructors. The subsingleton check fails. Reject the motive.
+
+These runs use only the procedures of section 7. They do not use a supplement.
+
+================================================================================
+9. Kernel rule sheet
+================================================================================
+
+Defined here:
+  kernel — the rules the checker implements, gathered on this sheet. The supplements are not part of the kernel. Section 7 is how you decide the rules. This sheet does not add a rule.
+  ⇒ — read the next line as what the lines above allow.
+
+Every line below is an instruction from sections 1 through 6, in the order those sections added them. Section 7 is how a program decides the lines. This sheet adds none.
+
+The rules the checker implements. Γ is a context. Substitution replaces bound variable 0 and shifts numbers under binders.
+
+Context
+
+  · is a context
+  Γ is a context, Γ ⊢ A : Sort u, x is not in Γ
+    ⇒ Γ, x : A is a context
+  x : A occurs in Γ
+    ⇒ Γ ⊢ x : A
+
+Universes
+
+  Γ ⊢ Sort u : Sort (u+1)
+  Prop means Sort 0, Type means Sort 1, Type u means Sort (u+1)
+  levels: 0, successor, max, imax, and level parameters
+  imax(u, 0) is 0
+  imax(u, v+1) is max(u, v+1)
+  Γ ⊢ A : Sort u and u ≤ v ⇒ Γ ⊢ A : Sort v
+  there is no rule Sort u : Sort u
+
+Functions
+
+  Γ ⊢ A : Sort u and Γ, x : A ⊢ B : Sort v
+    ⇒ Γ ⊢ (Π x : A, B) : Sort (imax(u, v))
+  A → B abbreviates Π x : A, B when x is not free in B
+  Γ, x : A ⊢ b : B
+    ⇒ Γ ⊢ (λ x : A, b) : (Π x : A, B)
+  Γ ⊢ f : (Π x : A, B) and Γ ⊢ a : A
+    ⇒ Γ ⊢ f a : B[a/x]
+  Γ ⊢ t : A and Γ ⊢ A ≡ B and Γ ⊢ B : Sort u
+    ⇒ Γ ⊢ t : B
+
+Computation
+
+  t ≡ t, and the relation is symmetric and transitive
+  congruence for application, functions, products, and let
+  (λ x : A, b) a ≡ b[a/x]                                  β
+  (λ x : A, f x) ≡ f when x is not free in f               η
+  let x : A := v ; b ≡ b[v/x]                              ζ
+  an unfoldable constant ≡ its body, levels substituted    δ
+  a theorem is checked, then stored so δ does not open it
+
+Packages
+
+  one scheme: parameters, indices, constructors, one recursor
+  a constructor argument mentions the package only strictly positively
+  the recursor type is the recipe in section 5
+  on a constructor, the recursor steps to that constructor's branch    ι
+  structure η is optional in the minimal checker
+
+Prop
+
+  if B : Prop then (Π x : A, B) : Prop
+  if P : Prop and h : P and k : P then h ≡ k
+  large elimination is allowed only when the package has
+  at most one constructor and every argument of that constructor
+  is a proposition or an index
+
+Procedures
+
+  instantiate
+  weak head reduction, with a guard against unfolding the same constant
+  definitional equality at a known type, with the Prop shortcut first
+  infer, check
+  check a package, a definition, a theorem, then a stream in order
+
+================================================================================
+Bridge
+================================================================================
+
+Defined here: none. This passage only points. And, the propositional calculus, truth table, excluded middle, and choice are defined in the supplements listed below.
+
+The checker is finished in section 9. The words zeroth-order logic, the propositional calculus, first-order logic, and Boolean logic are ways of reading pieces of it. You do not turn those readings into further parts of the program.
+
+  When the core says                              read
+  ----------------------------------------------  ---------------------------
+  the arrow, and False, Or, And as packages      Supplement S1
+                                                  zeroth-order logic
+  the same arrow claims, as axiom shapes         The propositional calculus
+  and one rule, modus ponens                      after S1
+                                                  a proof there is written as
+                                                  a term the checker already
+                                                  accepts; the third shape
+                                                  needs S3
+  a product into a proposition, and Eq           Supplement S2
+                                                  first-order logic
+  a truth table, excluded middle, choice         Supplement S3
+                                                  Boolean logic
+                                                  not a part of the checker
+
+S1 and the propositional calculus are the same claims about the arrow. S1 writes them as introduction and elimination. The calculus writes them as axiom shapes and modus ponens. S2 is the same rules as sections 3 and 5 for products into propositions and for Eq, written in textbook shape, each with the procedure that already implements it. S3 is a reading that becomes available only after axioms the minimal checker does not contain. S4 is what you would add to the program to approach the real con-leche checker, as opposed to this minimal one.
+
+================================================================================
+Supplement S1. Zeroth-order logic
+================================================================================
+
+Defined here:
+  zeroth-order logic — the rules for propositions built by the arrow, False, And, and Or, with no product whose domain is an ordinary type such as Nat. Also called propositional logic.
+  propositional logic — another word for zeroth-order logic.
+  natural deduction — the shape of the rules below: an introduction rule builds a proposition, and an elimination rule uses one. Section 3's introduction and elimination are this shape for the arrow.
+  discharge — to close an assumption. Implication introduction concludes A → B and discharges the assumption A.
+  modus ponens — implication elimination: from A and A → B, conclude B. It is application, as section 3 called that elimination.
+  connective — a way of building a proposition from propositions. The connectives here are the arrow, And, Or, and negation.
+  conjunction — the package And. Write A ∧ B for And A B.
+  And — the package Prop → Prop → Prop with one constructor, intro, from a proof of A and a proof of B.
+  ∧ — the sign for And.
+  intro — the constructor of And in this supplement. Supplement S2 uses the name intro again for Exists. Each declaration has its own constructor.
+  And.left — the reading of And that returns the proof of A. And.left (intro a b) ≡ a.
+  And.right — the reading that returns the proof of B. And.right (intro a b) ≡ b.
+  disjunction — the package Or of section 5.
+  negation — the abbreviation ¬ A for A → False. It is not a package and not a constructor.
+  ¬ — the sign of negation.
+  ex falso — from False, conclude any proposition. Also called ex falso quodlibet. It is False.rec. The longer form in section 5, from False to any type the motive allows, is the same recursor.
+  ex falso quodlibet — ex falso.
+  primitive — in this supplement, the checker rule that already covers the textbook rule on that line. Nothing here adds a check to section 7.
+
+Same spelling:
+  intro — the constructor of And here. Introduction, in section 3, is a rule of that section, not this constructor.
+
+Expert name: zeroth-order logic, also called propositional logic. The introduction and elimination shape is natural deduction.
+
+The next supplement writes the same claims about the arrow again, as axiom shapes and modus ponens. That is the propositional calculus. It adds no check either.
+
+Every rule below is a rule the checker already runs. The primitive written on each line is the procedure that covers it. A proposition here is a figure of type Prop. An arrow is the product of section 3. False and Or are the packages of section 5. And is one more package of the same scheme:
+
+  And : Prop → Prop → Prop
+  intro : Π A : Prop, Π B : Prop, A → B → And A B
+
+Write A ∧ B for And A B. The recursor opens one proof into the two proofs it was built from.
+
+  And.left (intro a b)  ≡ a
+  And.right (intro a b) ≡ b
+
+Implication introduction. From a derivation of B that uses an assumption A, conclude A → B and discharge A. Primitive: λ, which is the function case of infer. Example: λ h : A, h has type A → A.
+
+Implication elimination. From A and A → B, conclude B. Primitive: application. Example: from ha : A and h : A → B, the figure h ha has type B.
+
+Expert name: modus ponens.
+
+Conjunction introduction. From A and B, conclude A ∧ B. Primitive: the constructor intro. Example: intro ha hb has type A ∧ B.
+
+Conjunction elimination. From A ∧ B, conclude A, and conclude B. Primitive: the recursor of And. Example: And.left (intro ha hb) ≡ ha.
+
+Disjunction introduction. From A, conclude A ∨ B. From B, conclude A ∨ B. Primitive: inl and inr. Example: inl ha has type A ∨ B.
+
+Disjunction elimination. From A ∨ B, from a derivation of a proposition C from A, and from a derivation of C from B, conclude C. Primitive: Or.rec. The motive must land in Prop, by the check in section 6. Example:
+
+  λ h : (A → False), λ k : A ∨ B,
+    Or.rec (λ a : A, False.rec (λ _, B) (h a)) (λ b : B, b) k
+
+has type (A → False) → A ∨ B → B.
+
+False elimination. From False, conclude any proposition C. Primitive: False.rec. Example: λ h : False, False.rec (λ _, C) h has type False → C.
+
+Expert name: ex falso quodlibet.
+
+Negation. ¬ A means A → False. It is an abbreviation, not a package and not a constructor. From A and ¬ A, application yields False. From a derivation of False from A, λ yields ¬ A.
+
+Nothing in this supplement adds a check to section 7.
+
+================================================================================
+Supplement. The propositional calculus
+================================================================================
+
+Defined here:
+  propositional calculus — the arrow and negation, written as formulas, three axiom shapes, and one rule, modus ponens. There is no context and no product whose domain is an ordinary type. Also called a Hilbert system when the only rule is modus ponens.
+  formula — a proposition built from atomic propositions by the arrow and by negation.
+  atomic proposition — a name of type Prop with no arrow and no negation inside it. In the example the atomic proposition is the mark p.
+  p — the atomic proposition used in the example proof of p → p.
+  axiom schema — one shape with holes. Filling each hole with a formula gives an axiom of this calculus. Expert name: axiom schema.
+  schema — an axiom schema. The lines below call the three shapes schemas.
+  □, ◇, △ — holes, as in section 0. They stand for formulas. They are not marks of the calculus, and they are not names in a context. The same hole in one shape stands for the same formula. A textbook writes these holes as the letters A, B, and C. This document writes boxes so a hole is not mistaken for a mark such as p.
+  Hilbert system — this calculus: axiom schemas plus modus ponens, and no introduction or elimination rules. Those rules are S1.
+  classical — containing the third axiom shape. That shape is the step supplement S3 calls excluded middle, written here for formulas.
+  intuitionistic — the calculus of the first two shapes, plus ex falso from S1, and without the third shape.
+
+Same spelling:
+  calculus — in school, rates of change and areas. Here a calculus is a list of shapes and one rule for a new line from lines you already have.
+  axiom — a finished line obtained by filling a schema. It is a starting line of a derivation in the sense of section 0. The first two schemas are written as λ terms, which are definitions, not section 7 axioms. The third schema is not. Storing the third would mean listing an axiom in the sense of section 7, and only after S3.
+  classical — the third shape is included. Supplement S3 uses the same word for the reading that needs excluded middle.
+
+Pointed at here:
+  excluded middle — supplement S3.
+  truth table — supplement S3. This calculus does not use one.
+
+A formula is a figure of type Prop built from atomic propositions by the arrow and by negation. Negation is the abbreviation of S1: ¬ □ means □ → False. There is no separate negation mark in the checker. Every name in a formula has type Prop. A formula does not contain a name of type Nat, and it does not contain a product whose domain is Nat. There is no context on a line. A line is a formula, not a judgment t : A.
+
+The holes in the three shapes are □, ◇, and △. A shape is not a finished line. A finished line has every hole filled by a formula, and no hole mark left in it.
+
+The three axiom shapes.
+
+  1. □ → (◇ → □)
+  2. (□ → (◇ → △)) → ((□ → ◇) → (□ → △))
+  3. (¬ □ → ¬ ◇) → (◇ → □)
+
+The only rule is modus ponens: from a formula □ and the formula □ → ◇, write ◇.
+
+The third shape is the classical one. With negation as in S1, the first two shapes plus ex falso are the intuitionistic calculus for the arrow and negation. The third shape is the further classical step. This supplement does not give a second list of shapes. And and Or can be given axiom shapes of their own, or written from the arrow and negation. S1 already has them as packages. This supplement does not repeat those rules. Supplement S3 defines the truth table, a reading of these formulas as two values. It is not a way of writing the lines, and the checker never consults it.
+
+Example. The marks of the finished lines are p, the arrow, and brackets. The five lines are a derivation of p → p. The third shape is not used.
+
+  1. (p → ((p → p) → p)) → ((p → (p → p)) → (p → p))
+        shape 2, with □ filled by p, ◇ filled by (p → p), and △ filled by p
+  2. p → ((p → p) → p)
+        shape 1, with □ filled by p and ◇ filled by (p → p)
+  3. (p → (p → p)) → (p → p)
+        modus ponens from line 2 and line 1
+  4. p → (p → p)
+        shape 1, with □ filled by p and ◇ filled by p
+  5. p → p
+        modus ponens from line 4 and line 3
+
+Line 5 is a finished line. The only marks are p, the arrow, and the brackets that the nesting needs. No hole remains.
+
+Each such line is written as a term the checker already accepts. Shape 1, filled at the atomic proposition p, is the term λ Q : Prop, λ a : p, λ b : Q, a. Shape 2, filled the way line 1 fills it, is the term
+
+  λ f : (p → ((p → p) → p)), λ g : (p → (p → p)), λ a : p, f a (g a)
+
+Modus ponens is application. The term for line 5 is that second term applied to the two filled copies of the first:
+
+  (λ f : (p → ((p → p) → p)), λ g : (p → (p → p)), λ a : p, f a (g a))
+    (λ Q : Prop, λ a : p, λ b : Q, a) (p → p)
+    (λ Q : Prop, λ a : p, λ b : Q, a) p
+
+It has type p → p. The checker accepts it with no extra axiom. The third shape is not written as λ and application alone. It needs excluded middle from S3, which the minimal checker does not contain.
+
+Nothing in this supplement adds a check to section 7.
+
+================================================================================
+Supplement S2. First-order logic
+================================================================================
+
+Defined here:
+  first-order logic — zeroth-order logic plus products whose body is a proposition, and plus Eq. Each quantifier says which type it ranges over.
+  quantifier — a product that binds a name over a whole domain. The universal quantifier is Π x : A, P x. The existential quantifier is the package Exists.
+  universal quantifier — Π x : A, P x, a product into a proposition. Section 3 pointed at this word.
+  existential quantifier — the package Exists below.
+  many-sorted — each quantifier gives the type of its domain, and different quantifiers may give different domains. This is the first-order logic of the checker.
+  one-sorted — the special case with a single domain.
+  witness — the figure t : A you offer when you claim ∃ x : A, P x. The subsingleton check of section 6 refuses to let the recursor return the witness, because the witness's type need not be a proposition.
+  ∃ — the sign in ∃ x : A, P x, which means Exists A P.
+  Exists — the package Π A : Type, (A → Prop) → Prop. Its constructor intro takes a witness and a proof that the witness satisfies the body.
+  reflexivity — the rule t = t, from the constructor refl. This is propositional equality, not the reflexive part of ≡ in section 4.
+  substitution — in this supplement, the rule: from a = b and a proof of P a, conclude P b, by Eq.rec. It is not the capture-avoiding substitution of section 3.
+  dependent pair — the package Sigma, the same shape as Exists but landing in a universe of types, so the recursor may return the witness.
+  Sigma — Π A : Type, (A → Sort v) → Sort (max(1, v)), with constructor mk.
+  Σ-type — a dependent pair. The sign Σ is written for the package Sigma. It is not a mark the checker requires. The tests of section 8 do not use it.
+  Σ — the sign in the word Σ-type.
+  ⟨a, b⟩ — a way of writing mk a b.
+  fst — the reading of a dependent pair that returns the first argument. fst ⟨a, b⟩ ≡ a.
+  snd — the reading that returns the second argument. snd ⟨a, b⟩ ≡ b.
+
+Same spelling:
+  domain — still the domain of section 3, the type of the bound name. "One domain" means every quantifier uses that same type.
+  substitution — Eq.rec, as above. Section 3's substitution puts a figure in place of a free name.
+  reflexivity — t = t. Section 4's reflexive means t ≡ t.
+  intro — the constructor of Exists. S1 used intro for the constructor of And. mk — the constructor of Sigma. Section 5 used mk for the illegal constructor of Bad.
+  primitive — as in S1: the checker rule that already covers the textbook line.
+
+Expert name: first-order logic. Each quantifier says which type it ranges over, so this is many-sorted first-order logic. One-sorted first-order logic is the special case with a single domain.
+
+Universal introduction. From a derivation of P x in which x : A is arbitrary, conclude Π x : A, P x. Primitive: λ, under the extend rule. The name x must not be free in an assumption other than x : A. That is the failed step in section 3. Example: λ x : A, refl A x has type Π x : A, x = x, once Eq is declared.
+
+Universal elimination. From Π x : A, P x and from t : A, conclude P t. Primitive: application. Example: (λ x : A, refl A x) t ≡ refl A t, a proof of t = t.
+
+Existence is one more package. The checker accepts it because it fits the scheme. It lands in Prop, so the witness cannot be read back out. The argument that carries the witness has a type that need not be a proposition, so the subsingleton check refuses a motive in a larger universe.
+
+  Exists : Π A : Type, (A → Prop) → Prop
+  intro : Π A : Type, Π P : (A → Prop), Π a : A, P a → Exists A P
+
+Write ∃ x : A, P x for Exists A P.
+
+Existential introduction. From t : A and a proof of P t, conclude ∃ x : A, P x. Primitive: the constructor intro. Example: refl Nat zero proves zero = zero, and at the witness zero the proposition n = zero is zero = zero, so intro Nat (λ n, n = zero) zero (refl Nat zero) proves ∃ n : Nat, n = zero.
+
+Existential elimination. From ∃ x : A, P x and from a derivation of a proposition C from a fresh witness, conclude C. Primitive: the recursor of Exists, with the section 6 restriction that C is a proposition.
+
+Reflexivity. t = t. Primitive: refl.
+
+Substitution. From a = b and a proof of P a, conclude P b. Primitive: Eq.rec with motive λ b, λ _, P b. Example: from h : a = b and refl a a : a = a, the motive λ b, λ _, b = a yields a proof of b = a.
+
+A dependent pair is the same shape as Exists but lands in a universe of types, so the checker will allow the recursor to return the witness. It is not required for S1 or S2.
+
+  Sigma : Π A : Type, (A → Sort v) → Sort (max(1, v))
+  mk : Π a : A, B a → Sigma A B
+  fst ⟨a, b⟩ ≡ a
+  snd ⟨a, b⟩ ≡ b
+
+Write ⟨a, b⟩ for mk a b. Expert name: a Σ-type. Exists is the same shape as Sigma, landing in Prop. Sigma is not propositional, and a minimal checker does not need it to run the tests of section 8.
+
+Nothing in this supplement adds a check to section 7, except that any of these packages must pass the checks already stated there. Feed them to the stream as ordinary declarations.
+
+================================================================================
+Supplement S3. Boolean logic
+================================================================================
+
+Defined here:
+  Boolean logic — zeroth-order logic read as two values. The reading is not a check in section 7. It describes the propositions only after the two axioms below, which the minimal checker does not contain, and it still does not check a derivation.
+  propext — the axiom of propositional extensionality: Π P : Prop, Π Q : Prop, ((P → Q) ∧ (Q → P)) → P = Q. A constant with no body. δ does not open it.
+  propositional extensionality — the axiom propext.
+  Nonempty — a package in Prop with one constructor intro : A → Nonempty A. The subsingleton check refuses to let its recursor return an element of A.
+  choice — the axiom Π A : Sort u, Nonempty A → A. It returns an element anyway. choice Nat (intro zero) has type Nat and does not compute to zero. Expert name: the axiom of choice.
+  axiom of choice — the axiom choice.
+  True — the package in Prop with one constructor and no arguments. Under the two axioms, a proved proposition equals True.
+  em — the statement Π P : Prop, P ∨ ¬ P. Expert name: the law of excluded middle. It follows from choice together with propositional extensionality. The derivation is not in this document.
+  excluded middle — the statement em.
+  law of excluded middle — excluded middle.
+  double-negation elimination — the step from (P → False) → False to P. The term below has that type, and the checker can check the term only after em is stored.
+  truth table — the table below. T stands for True and F stands for False. The checker never consults it.
+  T — the table's mark for True.
+  F — the table's mark for False.
+  Boolean algebra — the usual word for the two-valued table. The table is the whole of that structure used here. It is not code.
+  quotient — a type whose elements each stand for a group of elements of an earlier type. Two elements of the earlier type are in one group when a given proof says they are tied. Past the minimal checker: it needs a new constructor and a new computation rule.
+  representative — one element of the earlier type, used to stand for its group.
+  lifting — the operation that takes a function agreeing on tied elements and returns a function on the quotient. Applied to the quotient's constructor on a representative, it returns the function's value on that representative.
+  function extensionality — the step from Π x, f x = g x to f = g. It is a theorem in the sense of section 7, proved from quotients, not from choice.
+
+Same spelling:
+  choice — the axiom above. Later, "picks one side" is ordinary English, not this axiom. The closing note's choice is a principle about sets, spelled the same way, not this constant.
+  intro — the constructor of Nonempty. S1 and S2 used intro for other constructors.
+  True, False — packages. In the table, T and F are marks for those packages.
+  induction — section 5 defined induction as Nat.rec into Prop. A quotient's recursor into Prop is the same idea for that package. This supplement does not add that recursor to the checker.
+
+Boolean logic is zeroth-order logic read as two values, true and false. That reading is not a check in section 7. It becomes a fair description only after two axioms the minimal checker does not contain, and it still does not check a derivation. The checker answers by the procedures in section 7, or it rejects the declaration.
+
+The two axioms, if you later choose to allow them, are constants with a type and no body. They are not computation rules. δ does not open them.
+
+  propext : Π P : Prop, Π Q : Prop, ((P → Q) ∧ (Q → P)) → P = Q
+
+  choice : Π A : Sort u, Nonempty A → A
+
+Nonempty is a package in Prop with one constructor intro : A → Nonempty A. The subsingleton check refuses to let its recursor return an element of A. choice is an axiom that returns one anyway. The figure choice Nat (intro zero) has type Nat. It does not compute to zero.
+
+Expert name: propositional extensionality, and the axiom of choice.
+
+Excluded middle follows from choice together with propositional extensionality. The derivation is not in this document. The statement is
+
+  em : Π P : Prop, P ∨ ¬ P
+
+One use, which the checker can verify only after em is stored as a constant of that type:
+
+  λ P : Prop, λ h : ((P → False) → False),
+    Or.rec (λ hp : P, hp)
+           (λ hn : (P → False), False.rec (λ _, P) (h hn))
+           (em P)
+
+has type Π P : Prop, ((P → False) → False) → P. The motive of Or.rec is the proposition P, so the section 6 check allows it.
+
+Expert name: the law of excluded middle, and double-negation elimination for the term just given.
+
+With excluded middle, every proposition is, as a matter of proof, one side or the other of P ∨ ¬ P. With propositional extensionality, propositions that imply each other are equal. True is the proposition with one constructor and no arguments, so a proved proposition equals True, and a proposition that implies False equals False. Up to that equality there are two values. The connectives then agree with this table. T stands for True and F stands for False.
+
+  A   B     ¬ A     A ∧ B     A ∨ B     A → B
+  T   T      F        T         T         T
+  T   F      F        F         T         F
+  F   T      T        F         T         T
+  F   F      T        F         F         T
+
+Under this reading A → B agrees with ¬ A ∨ B. Without excluded middle, a proof of ¬ A ∨ B picks one of the two sides, and a proof of A → B is a function. The checker never treats those two proofs as the same by consulting the table.
+
+Expert name: Boolean logic. The two-valued structure is the two-element Boolean algebra. The table is the whole of that structure used here. It is not code.
+
+Quotients and function extensionality are added in the same way: part of the real kernel, not part of the minimal checker. A quotient has a constructor, lifting, a recursor into Prop, and the computation rule for lifting stated above. Function extensionality is a theorem in the sense of section 7, proved from quotients, not from choice. Building either one means new declarations plus a new computation rule. That is past the minimal checker. Supplement S4 says where the real project puts them.
+
+================================================================================
+Supplement S4. What the real checker adds
+================================================================================
+
+Defined here:
+  locally nameless — a way of storing figures: de Bruijn levels for free variables, each stored with its type, and de Bruijn indices for bound variables. Section 7 uses indices for bound variables and names for free ones. Either way can carry out substitution. The real one is arranged for the proof that the checker does not accept False.
+  de Bruijn level — a number for a free variable, counted from the outside of the context, so it does not shift when you step under a binder.
+  mutual — several packages introduced together, each allowed to mention the others.
+  nested — a constructor argument that uses an earlier package applied to the package being defined, rather than the package alone. Section 5 is one package at a time, with no nesting.
+  opaque — folded, as section 7 stores a theorem. con-leche does not unfold theorem bodies.
+  sorry — Lean's mark for a gap left in a proof. con-leche recognizes the name and rejects a declaration that uses it. The minimal checker has no such name.
+  Quot.sound — the statement that tied elements become equal as elements of a quotient. One of the three axioms con-leche accepts. The other two are propositional extensionality and choice.
+  certification tax — extra type comparisons the real checker sometimes runs so that its correctness proof stays simple when a domain has no elements. A minimal checker does not need them. They are not rules on the sheet in section 9.
+  trusted mode — the switch that turns the certification tax off.
+  literal — a number written as digits, rather than as zero and succ.
+  machine arithmetic — the computer's built-in addition, as opposed to add from section 5. The real checker uses it only after checking that your addition matches the one it expects.
+  parser — a reader that turns a file's text into declarations. The minimal checker does not include one.
+  export format — Lean's text file of declarations, for another program to read.
+  compiled file — Lean's stored checked file.
+  module — one group of declarations gathered under one name, which can be checked on its own.
+
+Same spelling:
+  level — a de Bruijn level, as above. A universe level is section 2. A package has no level in that sense.
+  index — a de Bruijn index is still section 7's bound-variable number. A de Bruijn level counts from the outside; an index counts from the nearest binder.
+  nested — section 0's nested figure is a figure inside a figure. Here nested means the package shape just defined.
+  opaque — folded. Not a new kind of declaration, in the sense of section 7.
+
+con-leche is a checker for Lean, proved not to accept a proof of False. The program in section 7 is the smallest version of that idea which still has the rules of sections 0 through 6. The real program adds the following. None of it changes the meaning of a rule you have already implemented.
+
+Storing figures. con-leche stores figures in its own records, not in Lean's, and uses de Bruijn levels for free variables together with the type of each free variable. Section 7 uses de Bruijn indices for bound variables and names for free ones.
+
+Expert name: locally nameless, as in the list above.
+
+Packages. con-leche allows mutual packages and nested ones, and its positivity check covers them. Section 5 is one package at a time, with no nesting. Extending the positivity walk is the addition, not a new set of rules.
+
+Opaque theorems. con-leche does not unfold theorem bodies. Section 7 already stores theorems that way. The real checker also accepts one older way of writing And, so that files written before theorems were opaque still check.
+
+Axioms. con-leche accepts only three axioms: propositional extensionality, choice, and Quot.sound. Any other axiom is rejected. sorry is recognized and rejected if it is used. Section 7 accepts an axiom only when you listed its name. Listing those three, and adding the quotient computation rule, is the step from S3 up to the real checker.
+
+Extra comparisons. The correctness proof reads a product as the values it takes, and that reading is clumsy when a domain has no elements. To keep the proof easy, the checker sometimes compares types it could have skipped. That extra work is the certification tax, and trusted mode turns it off.
+
+Fast numbers, readers, and modules. The real checker reduces number literals with machine arithmetic, after checking that your definition of addition matches the one it expects. It reads Lean's export format and its compiled files. It can check one module at a time. They are ways of running the same kernel on Lean's files. They are not rules.
+
+The proof you do not implement. con-leche shows that every declaration it accepts has a meaning among the sets in the closing note, and that a declaration of False therefore cannot be accepted. Building that argument is a different project from building the checker. The closing note is the assumption of the argument.
+
+================================================================================
+Closing note
+================================================================================
+
+Defined here:
+  set theory — the axioms about sets in this note, used to give a meaning to declarations the checker accepts. The checker does not implement it.
+  set — a collection of elements, in that meaning. The checker does not store sets.
+  denote — stand for, in that meaning. A type denotes a set. A term denotes an element of that set. The checker does not compute what a figure denotes.
+  empty set — the set with no elements. False denotes it.
+  one-element set — a set with exactly one element. A proved proposition denotes one.
+  ∈ — the sign that the set on the left is an element of the set on the right.
+  extensionality — two sets with the same elements are the same set.
+  pairing — for any two sets, there is a set whose elements are exactly those two.
+  union — for a set of sets, there is a set whose elements are the elements of those sets.
+  subcollection — a set whose every element lies in another set.
+  power set — for a set, there is a set whose elements are all its subcollections.
+  regularity — every set that has an element has an element that shares no element with it.
+  replacement — if a definite rule sends each element of a set to a set, the collection of results is a set.
+  infinity — the axiom that there is a set containing the empty set and, with every element, the set that adds one more. This note does not assume that axiom. It follows from the chain below.
+  ZF — the set theory with extensionality, pairing, union, power set, regularity, and replacement, without infinity and without choice.
+  Grothendieck universe — a set large enough that the steps listed above, applied inside it, stay inside it.
+  univ n — the nth Grothendieck universe in the chain.
+  ω — the counting numbers in order: 0, then 1, then 2, and so on.
+  ω-chain — the chain univ 0 ∈ univ 1 ∈ univ 2 ∈ …, one universe for each counting number.
+  consistency — there is no proof of False.
+  relative consistency — if ZF plus the chain has no proof that the empty set has an element, then the system the checker accepts has no proof of False either.
+  lean4lean — a project that tries to check the Lean kernel without the certification tax of S4.
+
+Same spelling:
+  element — an element of a set, the set side of section 1's element of a type. The proof says a term denotes an element of the set its type denotes.
+  universe — a Grothendieck universe, which is a set. Section 2's universe is Sort u. The proof uses a chain of the sets to give meanings to the Sort u chain. You do not build either chain in the checker.
+  extensionality — the set axiom above. Propositional extensionality, S3, is the axiom propext about propositions.
+  choice — a principle about sets, spelled the same way, inherited from Lean, the language the proof is written in. It is not the constant choice of S3, and ZF as used here does not list it as an axiom.
+
+In the meaning by sets used by con-leche, a type denotes a set, a term denotes an element of that set, a true proposition denotes a one-element set, and a false proposition denotes the empty set. Computation preserves those meanings. False denotes the empty set, so a checked declaration cannot be a proof of False.
+
+The set theory assumed for that meaning is ZF without infinity and without choice, plus an ω-chain of Grothendieck universes: extensionality, pairing, union, power set, regularity, replacement, and a chain
+
+  univ 0 ∈ univ 1 ∈ univ 2 ∈ …
+
+Infinity follows from the chain. Choice on the set side is inherited from Lean, the language the proof is written in.
+
+Expert name: relative consistency, relative to that set theory. The part con-leche checks is larger than section 7 by the list in S4. lean4lean is listed above.
+
+Your checker, built from sections 0 through 9, is correct to the extent that it implements those rules and no others. This document does not prove that. It gives you the rules, the tests, and the procedures.
+
+End of document.

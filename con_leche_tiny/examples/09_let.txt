@@ -1,0 +1,10 @@
+-- `LET` is level-2 shorthand. The next pass expands it to an ordinary
+-- function application, `(FUN (x : Ty) => body) value`, and the kernel
+-- only has to know about functions. Nothing about `LET` is trusted.
+
+# LEVEL 2
+# UNIVERSES 0
+
+THEOREM let_id : FORALL (Pa : Prop), Pa -> Pa :=
+  FUN (Pa : Prop) => FUN (p : Pa) =>
+    LET (q : Pa) := p IN q

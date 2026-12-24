@@ -1,0 +1,140 @@
+We’re open-sourcing Oura Ring, down to its circuit boards.
+(Editable PCBs + CAD + Assembly + Charging Dock)
+
+Fork it, edit it, and make it your own, all directly in your browser.
+--------
+Introducing Lean, a faster, drop in Lean 4 toolchain across every version. It just works.
+--------
+A really tough lesson for any game designer is that players do not want a fair fight. They want to feel like they barely survived an UNFAIR one. 
+
+Make the odds look terrifying, then sub rosa give them just enough tools, terrain, or nerve to pull it off if they're clever or courageous. A legitimately balanced encounter is forgettable. A lopsided one you win by the skin of your teeth is a story you tell your friends. 
+
+What's a game fight that felt impossible till you beat it?
+--------
+NEW VIDEO: Download the books you care about now. Free libraries don't come back once they're gone.
+--------
+A demo scene of the battle field with these new graphics. I love it!
+
+The game I am working on had been in the making for the past few months, but currently I am doing this graphics overhaul and an online map / campaign creator.
+--------
+If you’re into:
+
+- Cubesats & nanosatellites
+- Space startups
+- Space 3.0
+- AI in space
+- Orbital computing
+- Open-source hardware
+- Commercial space
+- Space and satellites in general
+- Building things that ACTUALLY fly
+
+Let’s connect! 
+--------
+I've been a nomad for half my life at this point, growing up in El Salvador, then moving to Panama, the US, Mexico, and now Argentina, and I've traveled enough to like to think I'm a pretty objective person.
+
+Objectively, there is no place in the world like Argentina.
+
+You get European architecture on every corner, a culture built around quality time where an asado or a shared mate is reason enough to get everyone together, and the best concerts on earth with the most passionate crowds you'll ever see.
+
+World champions, a local football scene that is its own kind of passion, and people who are warm, attractive, and wired from birth to believe they can achieve anything.
+
+I am thankful to have the chance to live in a country like this. There is a saying here that says that the Argentine is born wherever he choses. It sounded weird at first, but now I get it.
+--------
+Wait, what!?
+--------
+A speaker at Jacky Liang's vigil in NYC today is listing blacks shot by Asian shopkeepers
+
+They just can't help themselves
+--------
+Many SAT questions are intentionally set up to increase cognitive load and confuse/trick students.
+
+If a student is encountering these types of questions for the first time while taking the exam, then they're cooked.
+
+It doesn't matter if you could have figured it out eventually on your homework, but ran out of time on the test.
+
+It doesn't matter if you got the core of the solution right but just fell for a "silly mistake" trap while executing it.
+
+It doesn't matter if the question is long-winded and all you missed was some little detail that you would have realized if the question had just been stated more clearly and concisely.
+
+That's why it's so important to prepare beforehand.
+
+Not just baseline mathematical athleticism, but also practicing against on the specific plays your opponent (the SAT) is going to run.
+
+To illustrate, here's an example from an official SAT practice test -- we informally refer to this question type as "riddles" with exponential functions (and this category shows up across quite a few other official tests too, not just one).
+--------
+True
+--------
+most normies have never actually met a person like this. They can’t fathom how much more capable than them these people are
+
+And SpaceX is 100,000 of them
+--------
+MrBeast reveals he had to call Adobe executives because Premiere couldn't handle multi cam past 100 cameras
+
+"They were like, Wait sorry, you said you shot with around 100 cameras? And I was like, No we used over 1,000. I repeated myself. And they're like, Yeah 100 cameras."
+--------
+I just rolled with a dude who had a white belt on but felt like a black belt.  After about 30 seconds I was like, there's no f-ing way this dude is a white belt.  
+
+His movement was perfect.
+
+He said he never wrestled and has been training for like 6 months.  He never tapped me and said he has decent defense and doesn't know any submissions 😂.  I felt like he could have submitted me any time he wanted.  I out weighed him by probably 50 pounds and he didn't even breathe hard once.
+
+It was an open mat and no timer and finally I was like screw it and hit a knee bar and he tapped super quick (I wasn't trying to rip his knee off), and he calmly said, "I didn't know what that was so I tapped"
+
+He then rolled w my just graduated high school wrestling 220lb son and barely broke a sweat.  Didn't tap him just controlled and moved.
+
+I feel like I was on one of those punked jitz videos...
+--------
+These people want to make you poor and deprive you of basic freedoms to own the libs, I guess?
+
+Right-wing communism.
+--------
+Am I safe now? 
+
+> SSH behind Tailscale
+> Closed every port except [80/443]
+> Put Cloudflare WAF in front of everything
+> Added Cloudflare Turnstile to block bots
+> Moved all my secrets into Infisical
+> Rotated every API key
+--------
+never deleting this app
+--------
+The Warhammer 40k guys make a fucking awesome animation
+
+And instead of posting it on Amazon or something, they put it on some shitty platform where only 3 people see it
+
+You can only watch it if some fat guy leaks it
+--------
+This light show is useless BTW. A single shield stops it. Shielding is incredibly overpowered in Dune.
+--------
+If you wonder why I do heavy weights and low reps, this video explains why…
+--------
+Senator Thune deserves a lot of credit.
+--------
+BREAKING: US Senate bans sexual relations between members and staff
+--------
+JUST IN: Tesla to invest $3,200,000,000.00 in a German factory expansion capable of producing up to 1 million Cybercabs.
+--------
+I woke up today with about 90% of my pain GONE. After months of extreme pain that left me unable to sleep well or do much physical activity….It feels so fucking gooooooood to be able to move around like this. Fuck you cancer. I’m backkkkk
+
+Why? I had an intercostal nerve block. Those nerves run along the underside of your ribs. I have big ass tumors pressing on them....so moving hurts like a mo fo. Certain movements unleash sharp pains that force me to involuntarily scream. Walking was pure agony.
+
+For the procedure itself, I was awake, lying on my back, and they used CT to guide the needles for 6 injections. They numbed the area with lidocaine, then injected a steroid. It didn't feel great, but I'm very used to needles at this point... hundreds of them.
+
+The lidocaine gave me some relief the same day. Then it wore off, and the pain came back full force for the next ~36 hours. FUCK, it didn't work??
+
+Then I woke up today and the pain was nearly gone. I'm SO GRATEFUL for this procedure and just really hoping that it has a lasting effect. Getting to move around a bit again makes me so damn happy!!!! TODAY IS A GOOD DAY!!
+--------
+added interactive clouds and Improved the visuals. | DREADNOUGHT TARTARUS
+--------
+JUST IN: Elon Musk says X will remove all engagement metrics out of the main feed.
+
+• Likes
+• Replies
+• Quotes
+• Reposts
+--------
+
+
+

@@ -1,0 +1,10 @@
+-- `FUN` reaches as far right as it can, so it is not an argument by itself.
+-- The parentheses make a function into an atom. This applies the first
+-- function to the second, then applies the result to `p`.
+
+# LEVEL 2
+# UNIVERSES 0
+
+THEOREM apply_id : FORALL (Pa : Prop), Pa -> Pa :=
+  FUN (Pa : Prop) => FUN (p : Pa) =>
+    (FUN (f : Pa -> Pa) => FUN (q : Pa) => f q) (FUN (r : Pa) => r) p

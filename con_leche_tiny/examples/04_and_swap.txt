@@ -1,0 +1,20 @@
+-- Conjunction, defined as an inductive in Prop, and a proof that it is
+-- symmetric. The `REC` line is the elimination rule: to use a proof of
+-- `And Pa Qa`, show how to build the result from the two halves.
+--
+-- The motive returns `And Qa Pa`, which is a Prop. That is allowed.
+-- Returning a Nat from the same `REC` is examples/06_fail_prop_elim.txt.
+
+# LEVEL 2
+# UNIVERSES 0
+
+INDUCTIVE And (Pa : Prop) (Qa : Prop) : Prop WHERE
+| conj : Pa -> Qa -> And Pa Qa
+
+THEOREM and_swap : FORALL (Pa : Prop), FORALL (Qa : Prop), And Pa Qa -> And Qa Pa :=
+  FUN (Pa : Prop) => FUN (Qa : Prop) => FUN (w : And Pa Qa) =>
+    REC And
+      MOTIVE: FUN (_w : And Pa Qa) => And Qa Pa
+      METHOD conj: FUN (p : Pa) => FUN (q : Qa) => conj Qa Pa q p
+      TARGET: w
+    END

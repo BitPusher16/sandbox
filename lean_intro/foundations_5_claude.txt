@@ -1,0 +1,1020 @@
+Build a small proof checker
+
+================================================================================
+0. The idea
+================================================================================
+
+A proof checker is a program that reads a list of declarations and answers
+"accept" or "reject". Here is a list it should accept:
+
+  def id : Π A : Type, A → A :=
+    λ A : Type, λ x : A, x
+
+It says: "id is a function which, for any type A, takes an x of type A and
+returns a value of type A. Here is that function." The checker's job is to
+confirm that the body really has the stated type.
+
+The same job checks proofs, because a statement can be written as a type and a
+proof of it as a term of that type:
+
+  theorem keep : Π P : Prop, P → P :=
+    λ P : Prop, λ h : P, h
+
+"For every proposition P, if P then P." The proof is the function that hands
+back what it was given. So there is only one program to write: one that checks
+that a term has a type.
+
+The checker you will build is a small relative of con-leche, an external checker
+for the Lean proof assistant. con-leche comes with a machine-checked proof that
+it never accepts a proof of False. Yours will not come with that proof; section 8
+says what that means.
+
+You need to be able to write an ordinary program. No logic is assumed.
+
+
+The plan
+--------
+
+Each section adds one capability, and ends with tests you can run before going
+on.
+
+  section   you write                      you can then
+  -------   ----------------------------   -------------------------------
+     1      terms and substitution         build and take apart programs
+     2      infer                          find the type of a term
+     3      whnf                           run a term
+     4      defeq                          decide whether two terms match
+     5      declarations                   check a file of definitions
+     6      inductive types                have numbers, "and", equality
+     7      (tests)                        know that it all works
+
+Sections 2 to 4 call each other: infer needs defeq, defeq needs whnf and infer.
+While building section 2, let defeq be plain structural equality. Replace it in
+section 4.
+
+
+Notation
+--------
+
+  t : A          the term t has type A
+  Γ              a context: a list of variables with their types,
+                 such as  A : Type, x : A
+  Γ ⊢ t : A      in context Γ, t has type A
+  t ≡ s          t and s are equal by computation
+  t[a/x]         t with a put in place of the variable x
+
+A rule is written with its requirements above a line and what they allow below.
+Letters in a rule stand for any term.
+
+Code is pseudocode, close to Python. "need C" means: if C is false, reject.
+
+
+================================================================================
+1. Terms
+================================================================================
+
+The terms
+---------
+
+Everything the checker handles is a term. Types are terms too.
+
+  Sort u            a universe (section 2). u is a level.
+  Var i             a bound variable, given by number
+  Free x A          a free variable with a unique identity x and its type A
+  Const c [u, …]    a declared name, with levels filled in
+  App f a           f applied to a
+  Lam A body        the function  λ _ : A, body
+  Pi A body         the function type  Π _ : A, body
+  Let A v body      let _ : A := v ; body
+
+"f a b" means App (App f a) b. The term f is the head of this application, and
+a and b are its arguments.
+
+Π x : A, B reads "for each x of type A, a result of type B". When B does not
+mention x, we write A → B. So Π is the general function type, and → is the case
+where the result type does not depend on the input.
+
+
+Binders are numbers
+-------------------
+
+λ, Π and let are binders: each introduces a variable that exists only inside its
+body. If we stored names, λ x : A, x and λ y : A, y would be different data for
+the same function, and substitution could accidentally change meaning.
+
+So inside a body we store a number: how many binders you must cross, going
+outward, to reach the one that introduced the variable. 0 is the nearest. These
+are called de Bruijn indices.
+
+  λ x : A, x                 Lam A (Var 0)
+  λ x : A, λ y : B, x        Lam A (Lam B (Var 1))
+  λ x : A, λ y : B, y        Lam A (Lam B (Var 0))
+
+The same binder can be reached by different numbers from different depths:
+
+  λ f : A → A, λ x : A, f x
+  Lam (A → A) (Lam A (App (Var 1) (Var 0)))
+
+
+Opening and closing a binder
+----------------------------
+
+One rule keeps the numbers easy to manage:
+
+  The checker never looks at a body while it still refers to its binder
+  by number.
+
+To go under a binder, make a new free variable and put it in place of the
+number. This is opening. To rebuild a binder afterwards, turn that free variable
+back into a number. This is closing.
+
+  instantiate(body, v, depth = 0):      # open: replace Var depth by v
+      Var i        -> v if i == depth else Var i
+      Lam A b      -> Lam (instantiate(A, v, depth))
+                          (instantiate(b, v, depth + 1))
+      Pi  A b      -> same pattern as Lam
+      Let A w b    -> A and w at depth, b at depth + 1
+      App f a      -> instantiate both
+      otherwise    -> unchanged
+
+  abstract(t, x, depth = 0):            # close: replace Free x by Var depth
+      Free y       -> Var depth if y == x else unchanged
+      (the other cases recurse exactly as above)
+
+The depth goes up each time you cross a binder, because from further inside, the
+same binder has a larger number.
+
+Because of the rule above, the v you pass to instantiate never contains a number
+pointing outside itself. So its numbers never need adjusting. (This arrangement,
+numbers for bound variables and identities for free ones, is called locally
+nameless.)
+
+B[a/x] in a rule is, in code, instantiate(body of B, a).
+
+
+Tests
+-----
+
+  instantiate(Lam P (Var 1), a)   =  Lam P a
+  instantiate(Lam P (Var 0), a)   =  Lam P (Var 0)
+  instantiate(abstract(t, x), Free x A)  =  t      for any opened term t
+
+Check yourself. Write λ f : A → A, λ x : A, f (f x) with numbers.
+(Answer at the end of this section.)
+
+Answer: Lam (A → A) (Lam A (App (Var 1) (App (Var 1) (Var 0)))).
+
+
+================================================================================
+2. Types
+================================================================================
+
+A checker must be able to find the type of any term. We give each form of term a
+rule on paper, then the matching code.
+
+
+Universes
+---------
+
+Types are terms, so types have types. The type of a type is called a universe.
+
+  Sort 0, written Prop       the type of propositions
+  Sort 1, written Type       the type of ordinary data types
+  Sort 2, Sort 3, …          Type 1, Type 2, …
+
+A proposition is a term whose type is Prop. A proof of P is a term whose type is
+the proposition P.
+
+  ─────────────────────────
+  Γ ⊢ Sort u : Sort (u+1)
+
+No universe contains itself. A rule Type : Type would let you prove False.
+
+Universes are not cumulative: a term of Type does not also belong to Type 1.
+(Some other systems allow that. Lean does not, so neither do we.)
+
+
+Variables
+---------
+
+  x : A is listed in Γ
+  ────────────────────
+  Γ ⊢ x : A
+
+In code the context is not a separate list. Each Free variable carries its type,
+so inferring it just reads it off.
+
+
+Function types
+--------------
+
+  Γ ⊢ A : Sort u        Γ, x : A ⊢ B : Sort v
+  ────────────────────────────────────────────
+  Γ ⊢ (Π x : A, B) : Sort (imax(u, v))
+
+imax(u, v) is max(u, v), with one exception: imax(u, 0) = 0.
+
+The exception says that a "for all" statement is a proposition however big the
+thing it ranges over. Π P : Prop, P → P is itself in Prop. By contrast
+Π A : Type, A → A lives in Type 1, one level above the Type it ranges over.
+
+
+Functions and application
+-------------------------
+
+  Γ ⊢ A : Sort u        Γ, x : A ⊢ b : B
+  ───────────────────────────────────────
+  Γ ⊢ (λ x : A, b) : (Π x : A, B)
+
+  Γ ⊢ f : (Π x : A, B)        Γ ⊢ a : A
+  ──────────────────────────────────────
+  Γ ⊢ f a : B[a/x]
+
+In the second rule, the type of the result may depend on the argument. That is
+why we substitute.
+
+
+Let
+---
+
+  Γ ⊢ v : A        Γ ⊢ b[v/x] : B
+  ───────────────────────────────
+  Γ ⊢ (let x : A := v ; b) : B
+
+
+Conversion
+----------
+
+  Γ ⊢ t : A        A ≡ B        Γ ⊢ B : Sort u
+  ─────────────────────────────────────────────
+  Γ ⊢ t : B
+
+A term of type A also has any type that computes to the same thing as A. In code
+this is not a separate step: wherever two types must match, we call defeq
+rather than comparing the data.
+
+
+The code
+--------
+
+  infer(t):
+      Sort u        -> Sort (u+1)
+      Free x A      -> A
+      Const c ls    -> section 5
+      Var i         -> reject            # cannot happen if you always open
+
+      App f a       -> F = whnf(infer(f))
+                       need F is Pi A B
+                       need defeq(infer(a), A)
+                       instantiate(B, a)
+
+      Lam A b       -> sort_of(A)
+                       x = fresh Free variable of type A
+                       B = infer(instantiate(b, x))
+                       Pi A (abstract(B, x))
+
+      Pi A b        -> u = sort_of(A)
+                       x = fresh Free variable of type A
+                       v = sort_of(instantiate(b, x))
+                       Sort (imax(u, v))
+
+      Let A v b     -> sort_of(A)
+                       need defeq(infer(v), A)
+                       infer(instantiate(b, v))
+
+  sort_of(A):                  # "A is a type, and which universe is it in?"
+      S = whnf(infer(A))
+      need S is Sort u
+      u
+
+
+A worked example
+----------------
+
+Infer the type of λ A : Type, λ x : A, x.
+
+  1. It is a Lam. sort_of(Type) succeeds, since Type : Sort 2.
+  2. Open it with a fresh variable A. The body is λ x : A, x.
+  3. That is a Lam. sort_of(A) succeeds, since A : Type.
+  4. Open it with a fresh variable x. The body is x.
+  5. infer(x) reads off A.
+  6. Close over x:  Π x : A, A,  that is,  A → A.
+  7. Close over A:  Π A : Type, A → A.
+
+Every step was forced by the form of the term. There is no searching.
+
+
+Tests
+-----
+
+  infer(λ A : Type, λ x : A, x)     is  Π A : Type, A → A
+  sort_of(Π A : Type, A → A)        is  2
+  sort_of(Π P : Prop, P → P)        is  0
+
+With  A B : Type,  x : A,  b : B,  f : A → A  in context, reject:
+
+  x x          x is not a function
+  f b          f wants an A and b is a B
+
+Check yourself. What is the type of Π A : Type, A?
+Answer: Sort (imax(2, 1)), which is Sort 2.
+
+
+================================================================================
+3. Computing
+================================================================================
+
+To compare two terms we first run them. We only run as far as we need: until the
+outermost form of the term is visible. The result is called the weak head normal
+form.
+
+There are four ways to take a step.
+
+  β   (λ x : A, b) a          becomes  b[a/x]
+  ζ   let x : A := v ; b      becomes  b[v/x]
+  δ   a defined name          becomes  its body
+  ι   a recursor applied to a constructor
+                              becomes  the matching case
+
+δ needs declarations (section 5) and ι needs inductive types (section 6). Write
+β and ζ now.
+
+  whnf(t):
+      repeat:
+          split t into head h and arguments args
+          if h is Let:
+              t = instantiate(h.body, h.value) applied to args
+          else if h is Lam and args is not empty:
+              t = instantiate(h.body, args[0]) applied to the other args
+          else if h is a Const that can be unfolded:       # δ, section 5
+              t = its body applied to args
+          else if h is a recursor whose target argument
+                  reduces to a constructor:                # ι, section 6
+              t = the matching case applied to the right arguments
+          else:
+              return t
+
+Look for the step at the head of the whole application. In id Nat zero the head
+is id, two applications deep.
+
+whnf does not touch the arguments, or the inside of a λ. It stops at a Sort, a
+Pi, a Lam with no argument, or a stuck application: one whose head is a free
+variable or a constant that cannot take a step.
+
+You do not need any protection against loops here. A definition may only mention
+names declared before it (section 5), so unfolding cannot go round in a circle.
+Do not add a rule such as "never unfold the same name twice": the term
+id Nat (id Nat zero) has to unfold id twice.
+
+
+Tests
+-----
+
+With free variables x, y:
+
+  whnf((λ y : A, y) x)         is  x
+  whnf(let y : A := x ; y)     is  x
+
+Once section 5 works:
+
+  whnf(id Nat (id Nat zero))   is  zero
+
+
+================================================================================
+4. Equality
+================================================================================
+
+defeq(t, s) answers: are these two terms of the same type equal by computation?
+("Definitionally equal", written t ≡ s.)
+
+What counts as equal
+--------------------
+
+  - identical terms
+  - terms that compute to the same thing (β, ζ, δ, ι)
+  - terms built the same way from equal parts
+  - a function and its wrapper:  f ≡ λ x : A, f x                    (η)
+  - any two proofs of the same proposition              (proof irrelevance)
+
+The last one deserves a sentence. If h and k both prove P, then h ≡ k. What a
+proof says matters; which proof it is does not. So the checker compares their
+types and never looks inside.
+
+
+The code
+--------
+
+  defeq(t, s):
+      if t and s are identical: yes
+
+      T = infer(t)
+      if sort_of(T) is 0:                     # t is a proof
+          return defeq(T, infer(s))
+
+      t = whnf(t);  s = whnf(s)
+
+      Sort u, Sort v      -> level_equal(u, v)
+
+      Pi A b, Pi A' b'    -> defeq(A, A'), and then
+      Lam A b, Lam A' b'     x = fresh variable of type A
+                             defeq(instantiate(b, x), instantiate(b', x))
+
+      Lam A b, other      -> x = fresh variable of type A             # η
+      (or other, Lam A b)    defeq(instantiate(b, x), App other x)
+
+      otherwise           -> split both into head and arguments
+                             the heads must be the same free variable, or
+                               the same constant with equal levels
+                             the number of arguments must match
+                             compare arguments left to right with defeq;
+                               stop at the first failure
+
+Two things to notice.
+
+First, the proof test comes before computing, and it is about the type of t.
+The propositions P and Q themselves are not "two proofs": their type is
+Prop, and the type of Prop is Type, so sort_of gives 1, not 0. P and Q are
+compared normally.
+
+Second, defeq assumes that t and s are already known to be well typed. Only call
+it on terms that infer has accepted.
+
+
+Comparing levels
+----------------
+
+Levels are built from:
+
+  0        u+1        max(u, v)        imax(u, v)        a parameter such as u
+
+Parameters come from declarations that work at every universe (section 5). Two
+different expressions can always denote the same number: max(u, v) and
+max(v, u), for instance. So comparing the data is not enough. u ≤ v must mean:
+true for every choice of natural numbers for the parameters.
+
+You can test that with finitely many choices. Let M be the total number of "+1"s
+written in u and in v, plus 2.
+
+  level_leq(u, v):
+      for every way of giving each parameter the value 0, 1 or M:
+          if value(u) > value(v): no
+      yes
+
+  level_equal(u, v):  level_leq(u, v) and level_leq(v, u)
+
+The value 0 switches imax off, 1 is the smallest value that switches it on, and
+M is large enough to outrun any constant. This costs 3ⁿ for n parameters, which
+is fine here because n is tiny.
+
+
+Tests
+-----
+
+With A P Q : suitable types, x y : A, f : A → A, p q : P:
+
+  (λ y : A, y) x ≡ x                yes
+  λ y : A, f y ≡ f                  yes
+  x ≡ y                             no
+  p ≡ q          (P : Prop)         yes
+  P ≡ Q          (P Q : Prop)       no
+  max(u, v) equals max(v, u)        yes
+  imax(u, v) equals max(u, v)       no    (take v = 0, u = 1)
+
+
+What this procedure does not promise
+------------------------------------
+
+When defeq says yes, the terms really are equal. When it says no, there are rare
+cases where a longer chain of the rules above would connect them. No program can
+settle every case in Lean's type theory, and the real Lean checker has the same
+limitation.
+
+
+================================================================================
+5. Declarations
+================================================================================
+
+The input is a list of declarations. The environment is the table of those
+accepted so far. It starts empty.
+
+  kind          stored                               can δ unfold it?
+  -----------   ----------------------------------   ----------------
+  definition    name, level parameters, type, body   yes
+  theorem       name, level parameters, type, body   no
+  axiom         name, level parameters, type         no body
+  inductive type, constructor, recursor              section 6
+
+
+Level parameters
+----------------
+
+One definition can serve every universe:
+
+  def id.{u} : Π A : Sort u, A → A := λ A : Sort u, λ x : A, x
+
+Here u is a level parameter. Each use says which level it wants: id.{1} works on
+data types, id.{0} on proofs. So
+
+  infer(Const c ls):
+      need c is in the environment
+      need the number of levels ls matches c's parameters
+      c's stored type, with ls substituted for the parameters
+
+δ substitutes the levels into the body in the same way.
+
+
+Adding declarations
+-------------------
+
+Every declaration must pass these first:
+
+  - its name is new
+  - it lists each level parameter once, and uses no other
+  - it has no free variables
+  - its type is a type:  sort_of(type) succeeds
+
+Then, by kind:
+
+  definition   need defeq(infer(body), type). Store it as unfoldable.
+
+  theorem      need the type to be a proposition (sort_of(type) is 0).
+               Check the body as for a definition. Store it as not unfoldable.
+               Later declarations see what was proved, not how.
+
+  axiom        nothing more. Store it. An axiom is believed without proof, so
+               accept only the names you have chosen to allow. A careless one
+               such as  axiom oops : False  makes the whole file worthless.
+
+Check the body before adding the name. Then a definition cannot mention itself:
+def loop : Nat := loop is rejected, because loop is not yet declared.
+
+  check_file(declarations):
+      env = empty
+      for d in declarations:
+          check d in env      # may use only earlier declarations
+          add d to env
+
+
+Tests
+-----
+
+  def id : Π A : Type, A → A := λ A : Type, λ x : A, x          accept
+  def two_ids : Π A : Type, A → A := λ A : Type, id A           accept
+  def loop : Type := loop                                       reject
+  def id : Type := Prop             (after the first id)        reject
+
+
+================================================================================
+6. Inductive types
+================================================================================
+
+So far there is nothing to compute with: no numbers, no "and", no equality. We
+do not add them one at a time. We add one mechanism that provides them all.
+
+An inductive type is declared by listing every way to build a value of it. Those
+ways are its constructors.
+
+  inductive Nat : Type
+    | zero : Nat
+    | succ : Nat → Nat
+
+This says a Nat is zero, or succ of a Nat, and nothing else. A constructor is
+stored under the name of its type, a dot, and its own name: Nat.zero, Nat.succ,
+Eq.refl. For Nat we write just zero and succ. From this list the
+checker produces one more constant, the recursor Nat.rec, which lets you use a
+Nat by saying what to do in each case.
+
+
+The recursor, by example
+------------------------
+
+  Nat.rec.{v} :
+    Π M : Nat → Sort v,                        the motive
+    M zero →                                   the case for zero
+    (Π n : Nat, M n → M (succ n)) →            the case for succ
+    Π t : Nat, M t                             the target and the answer
+
+The motive M says what type of answer you want. In the succ case you are given
+n and also M n, the answer already computed for n. This second argument is the
+recursive result (in a proof, the induction hypothesis).
+
+Its two computation rules, the ι rules, are
+
+  Nat.rec M z s zero       ≡  z
+  Nat.rec M z s (succ n)   ≡  s n (Nat.rec M z s n)
+
+One recursor gives both programming and proof. With a motive into Type it is
+recursion:
+
+  def add : Nat → Nat → Nat :=
+    λ m : Nat, λ n : Nat,
+      Nat.rec.{1} (λ _ : Nat, Nat)
+        n
+        (λ k : Nat, λ r : Nat, succ r)
+        m
+
+So add zero n ≡ n, and add (succ m) n ≡ succ (add m n). With a motive into Prop
+the same recursor is induction. You will use it that way in section 7.
+
+
+Four more declarations
+----------------------
+
+  inductive False : Prop
+                                      (no constructors: nothing can build it)
+
+  inductive And (A B : Prop) : Prop
+    | intro : A → B → And A B         write A ∧ B
+
+  inductive Or (A B : Prop) : Prop
+    | inl : A → Or A B                write A ∨ B
+    | inr : B → Or A B
+
+  inductive Eq.{u} (A : Sort u) (a : A) : A → Prop
+    | refl : Eq A a a                 write a = b for Eq A a b
+
+Read the header in two parts. What is left of the colon are the parameters: they
+are the same in every constructor. What the type on the right still takes are
+the indices: each constructor chooses their values. Eq has parameters A and a,
+and one index. refl chooses the index to be a, which is why the only way to
+build a = b is for b to be a.
+
+A constructor's full type starts with the parameters:
+Eq.refl.{u} : Π A : Sort u, Π a : A, Eq.{u} A a a. Its remaining arguments are
+its fields. Eq.refl has none.
+
+Note the difference between = and ≡. t ≡ s is a question the checker answers by
+computing. a = b is a type, and a proof of it is a term. If a ≡ b, then
+Eq.refl A a proves a = b. A proof of a = b does not make a ≡ b.
+
+
+Checking the declaration
+------------------------
+
+Let I be the type being declared, with parameters p, indices i, and universe
+Sort s.
+
+Check 1: shape.
+  - The type of I is  Π p, Π i, Sort s.
+  - s is either Prop, or never Prop: level_leq(1, s).
+  - Each constructor's type is a type, starts with the same parameters as I,
+    and ends in  I p j : I with those same parameters and some index values j.
+  - I does not appear inside any j.
+
+  While checking the constructors, I is already in the environment (with no
+  way to unfold it), because their types mention it.
+
+Check 2: universes. Skip if s is 0. Otherwise, for each field f : F,
+
+      level_leq(sort_of(F), s)
+
+  A value of a type in Sort s may not store anything whose type lives above
+  Sort s. For example, a type in Type may not have a field that holds a Type.
+  Without this check the checker accepts contradictions.
+
+Check 3: positivity. For each field type F:
+
+  positive(F):
+      F = whnf(F)
+      if I does not occur in F: yes
+      if F is Π x : A, B:
+          I does not occur in A, and positive(B with x opened)
+      else:
+          F is  I p j,  with the same parameters, and I not in j
+
+  In words: I may be what a field is, or what a field's function returns, but
+  never what a field's function takes as input. The standard bad example:
+
+      inductive Bad : Type
+        | mk : (Bad → Nat) → Bad          reject
+
+  Accepting it would let you write programs that loop forever, and from a
+  looping program you can get a proof of False.
+
+If any check fails, remove everything the declaration added.
+
+
+Building the recursor
+---------------------
+
+A field is recursive if I occurs in it. After check 3, a recursive field y has
+the form
+
+      y : Π z, I p j
+
+where z is a list of inputs, usually empty. (It is not empty in a field such as
+(Nat → Ord) → Ord.)
+
+The recursor's arguments come in this order:
+
+  1. the parameters p
+  2. the motive    M : Π i, I p i → Sort v
+  3. one case for each constructor c:
+        Π (the fields of c),
+        Π (one recursive result for each recursive field y :  Π z, M j (y z)),
+        M (the j that c chose) (c p fields)
+  4. the indices i
+  5. the target    t : I p i
+
+and its result type is  M i t.
+
+For each constructor c there is one ι rule:
+
+  I.rec p M cases i (c p fields)
+      ≡  case_c fields results
+
+where the result for a recursive field y is
+
+      λ z, I.rec p M cases j (y z)
+
+With z empty this is just I.rec p M cases j y.
+
+Implementation tip. Build each ι rule once, at declaration time, as an ordinary
+term  λ p M cases fields, case_c fields results.  Then ι in whnf is: reduce the
+target with whnf; if its head is a constructor c, apply c's rule to p, M, the
+cases, and the fields; then apply that to any arguments after the target.
+
+For Eq the recipe gives:
+
+  Eq.rec.{v,u} :
+    Π A : Sort u, Π a : A,
+    Π M : (Π b : A, a = b → Sort v),
+    M a (Eq.refl A a) →
+    Π b : A, Π h : a = b, M b h
+
+Read it as: to show something about any b equal to a, show it for a itself.
+
+
+Which universe may the motive use?
+----------------------------------
+
+Proof irrelevance says all proofs of a proposition are equal. So a program must
+not learn anything from which proof it was given. Look at Or: if you could
+return 0 for inl and 1 for inr, then two proofs, which are equal, would give 0
+and 1, so 0 = 1.
+
+So when I is in Prop, the motive is usually restricted to Prop (v = 0, and the
+recursor has no extra level parameter). It may be any Sort v only if there is
+nothing to learn:
+
+  - I has no constructor, or
+  - I has exactly one constructor, and each of its fields is either a proof,
+    or appears as one of the indices j.
+
+When I is not in Prop, the motive is always any Sort v.
+
+  type          motive may be     why
+  -----------   ---------------   --------------------------------
+  False         any Sort v        no constructor
+  And           any Sort v        one constructor, fields are proofs
+  Eq            any Sort v        one constructor, no fields
+  Or            Prop only         two constructors
+  Nat           any Sort v        not in Prop
+
+From False you can therefore build anything:
+
+  λ h : False, False.rec.{1} (λ _ : False, Nat) h          : False → Nat
+
+This is harmless, since there is never an h to apply it to.
+
+
+Tests
+-----
+
+  Nat, False, And, Or, Eq                                       accept
+  inductive Bad : Type | mk : (Bad → Nat) → Bad                 reject
+  inductive U : Type | mk : Type → U              (universe)    reject
+  inductive W : Type | mk : W → Nat               (shape)       reject
+  inductive Ord : Type | zero : Ord | lim : (Nat → Ord) → Ord   accept
+  Or.rec with motive λ _ : A ∨ B, Nat                           reject
+  add zero n ≡ n                                                yes
+  add (succ m) n ≡ succ (add m n)                               yes
+  add n zero ≡ n                  (n a variable)                no
+
+The last "no" is correct. add looks at its first argument, and a variable is
+neither zero nor succ, so nothing computes. The statement is still true, and
+the next section proves it.
+
+
+================================================================================
+7. The whole thing, running
+================================================================================
+
+After Nat, False, And, Or, Eq and add, your checker should accept these.
+
+A fact true by computation:
+
+  theorem one_plus_one :
+      add (succ zero) (succ zero) = succ (succ zero) :=
+    Eq.refl.{1} Nat (succ (succ zero))
+
+The checker computes the left side and finds the two sides equal.
+
+A fact that needs induction:
+
+  theorem add_zero : Π n : Nat, add n zero = n :=
+    λ n : Nat,
+      Nat.rec.{0} (λ k : Nat, add k zero = k)
+        (Eq.refl.{1} Nat zero)
+        (λ k : Nat, λ ih : add k zero = k,
+           Eq.rec.{0,1} Nat (add k zero)
+             (λ b : Nat, λ _ : add k zero = b,
+                succ (add k zero) = succ b)
+             (Eq.refl.{1} Nat (succ (add k zero)))
+             k ih)
+        n
+
+How to read it. The zero case holds by computation. In the succ case we must
+show add (succ k) zero = succ k. The left side computes to succ (add k zero).
+ih says add k zero = k. So we start from succ (add k zero) = succ (add k zero)
+and use Eq.rec to replace the second add k zero with k.
+
+And it should reject this:
+
+  theorem wrong : add (succ zero) (succ zero) = succ zero :=
+    Eq.refl.{1} Nat (succ (succ zero))
+
+
+================================================================================
+8. What you have, and what you do not
+================================================================================
+
+What you trust
+--------------
+
+Your checker is as good as its code. A single wrong line in instantiate,
+positivity, or the universe check can let a false statement through, and every
+test above might still pass. Tests of things that must be rejected are as
+important as tests of things that must be accepted. Add one whenever you find a
+bug.
+
+con-leche goes further: it proves, in Lean, that a file declaring a proof of
+False is not accepted. The proof gives every accepted declaration a meaning in
+set theory, where each type is a set, each term an element of its type's set,
+and False is the empty set. It assumes set theory (without infinity or choice)
+extended with an infinite chain of very large sets called Grothendieck
+universes. You do not need any of this to build your checker.
+
+
+What the real checker adds
+--------------------------
+
+To check real Lean files you would need at least the following.
+
+  Reading files       a parser for Lean's export format.
+  More inductives     mutual types (several at once) and nested types (I used
+                      inside another type, as in "a tree holds a list of trees").
+  More equalities     a record equals the record rebuilt from its fields
+                      (structure η), and some cases where Eq.rec can compute on
+                      a proof that is not visibly refl.
+  Fast numbers        number literals, computed with built-in arithmetic after
+                      checking that the declared addition and so on agree.
+  Quotients           a built-in way to treat related elements as equal, with its
+                      own computation rule.
+  Axioms              exactly three are accepted: propositional extensionality,
+                      choice, and quotient soundness.
+
+con-leche also stores each free variable as a position in the context plus its
+type, caches results for speed, and does some extra type comparisons that its
+consistency proof needs.
+
+
+================================================================================
+Appendix A. Reading it as logic
+================================================================================
+
+You have already built a logic checker. This appendix only gives the usual
+names.
+
+  logic                   here                how to prove      how to use
+  ---------------------   -----------------   ---------------   -------------
+  P implies Q             P → Q               λ                 application
+  P and Q                 And P Q             And.intro         And.rec
+  P or Q                  Or P Q              Or.inl, Or.inr    Or.rec
+  false                   False               (none)            False.rec
+  not P                   P → False           λ                 application
+  for all x, P x          Π x : A, P x        λ                 application
+  there exists x, P x     Exists A P          Exists.intro      Exists.rec
+  a equals b              Eq A a b            Eq.refl           Eq.rec
+
+"Using" an implication by application is what logic books call modus ponens.
+
+  inductive Exists.{u} (A : Sort u) (P : A → Prop) : Prop
+    | intro : Π w : A, P w → Exists A P
+
+The field w is data, not a proof, so by the rule of section 6 Exists.rec can
+only produce proofs. You can use the fact that a witness exists, but you cannot
+extract it into a program.
+
+Example: taking the left half of "and".
+
+  def And.left : Π P Q : Prop, P ∧ Q → P :=
+    λ P : Prop, λ Q : Prop, λ h : P ∧ Q,
+      And.rec.{0} P Q (λ _ : P ∧ Q, P)
+        (λ p : P, λ q : Q, p)
+        h
+
+Example: if P is false and (P or Q) holds, then Q holds.
+
+  theorem resolve : Π P Q : Prop, (P → False) → P ∨ Q → Q :=
+    λ P : Prop, λ Q : Prop, λ np : P → False, λ h : P ∨ Q,
+      Or.rec P Q (λ _ : P ∨ Q, Q)
+        (λ p : P, False.rec.{0} (λ _ : False, Q) (np p))
+        (λ q : Q, q)
+        h
+
+Notice that a recursor is given everything: the parameters, the motive, the
+cases, then the target. Your checker does not guess missing arguments. Lean does,
+in an earlier stage that turns what people write into the fully explicit terms a
+checker reads.
+
+
+================================================================================
+Appendix B. Axioms and classical logic
+================================================================================
+
+Nothing above lets you prove P ∨ (P → False) for an arbitrary P. To prove an
+"or" you must say which side, and there is no general way to decide. A logic
+that keeps to this is called constructive. Classical logic assumes the
+statement, known as excluded middle:
+
+  axiom em : Π P : Prop, P ∨ (P → False)
+
+With it you can remove a double negation:
+
+  theorem dne : Π P : Prop, ((P → False) → False) → P :=
+    λ P : Prop, λ nn : (P → False) → False,
+      Or.rec P (P → False) (λ _ : P ∨ (P → False), P)
+        (λ p : P, p)
+        (λ np : P → False, False.rec.{0} (λ _ : False, P) (nn np))
+        (em P)
+
+In this system excluded middle need not be assumed directly. It can be proved
+from two of Lean's standard axioms (Lean's own library proof also uses the
+third, quotient soundness):
+
+  propext    propositions that imply each other are equal
+  choice     from the bare fact that a type is inhabited, obtain an element
+
+choice gives you a value that does not compute: a term built with it can be
+stuck forever. With excluded middle and propext, it is fair to picture every
+proposition as true or false, and to use truth tables. The checker never does.
+
+
+================================================================================
+Appendix C. The rules on one page
+================================================================================
+
+  Types
+    Sort u : Sort (u+1)
+    x : A in Γ                          ⇒  x : A
+    A : Sort u,  x : A ⊢ B : Sort v     ⇒  (Π x : A, B) : Sort (imax u v)
+    A : Sort u,  x : A ⊢ b : B          ⇒  (λ x : A, b) : (Π x : A, B)
+    f : (Π x : A, B),  a : A            ⇒  f a : B[a/x]
+    v : A,  b[v/x] : B                  ⇒  (let x : A := v ; b) : B
+    t : A,  A ≡ B,  B : Sort u          ⇒  t : B
+
+  Equality
+    reflexive, symmetric, transitive; equal parts give equal wholes
+    β    (λ x : A, b) a  ≡  b[a/x]
+    ζ    let x : A := v ; b  ≡  b[v/x]
+    δ    definition  ≡  its body          (not theorems)
+    ι    I.rec … (c …)  ≡  case for c
+    η    (λ x : A, f x)  ≡  f             (x not in f)
+    proofs h, k of the same P : Prop      ⇒  h ≡ k
+
+  Declarations
+    new name, closed, type is a type, body has the type
+    a theorem's type is a proposition; its body is never unfolded
+
+  Inductive types
+    shape, universe size, strict positivity
+    Prop motive only, unless at most one constructor whose fields are all
+    proofs or indices
+
+
+================================================================================
+Appendix D. Words
+================================================================================
+
+  axiom              a declaration believed without proof
+  binder             λ, Π or let: introduces a variable for its body
+  constructor        one way to build a value of an inductive type
+  context (Γ)        the variables in scope, with their types
+  definitional       equal by computation; written ≡
+    equality
+  environment        the declarations accepted so far
+  field              a constructor argument that is not a parameter
+  index              (1) de Bruijn index: the number of a bound variable
+                     (2) of an inductive type: an argument each constructor
+                         chooses
+  motive             the recursor argument that states the result type
+  parameter          an argument of an inductive type, fixed for all its
+                     constructors
+  proposition        a term of type Prop
+  recursor           the generated constant for using an inductive type
+  universe           Sort u, a type of types
+  weak head          a term reduced until its outermost form is visible
+    normal form
+
+End.

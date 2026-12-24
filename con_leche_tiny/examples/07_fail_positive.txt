@@ -1,0 +1,13 @@
+-- This file is supposed to fail. `Bad` occurs to the left of an arrow in
+-- a constructor argument. That is not strictly positive: the inductive
+-- would be allowed to inspect its own proofs before any value exists.
+-- The checker rejects the constructor.
+-- https://coq.inria.fr/doc/master/refman/language/core/inductive.html
+
+# LEVEL 2
+# UNIVERSES 0
+
+INDUCTIVE Empty : Prop WHERE
+
+INDUCTIVE Bad : Prop WHERE
+| wrap : (Bad -> Empty) -> Bad

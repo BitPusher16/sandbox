@@ -1,0 +1,1071 @@
+From figures to Lean
+
+A tutorial and a rule sheet for one system that can state and check ordinary mathematics. The system is the dependent type theory of the Lean theorem prover.
+
+The lesson uses ordinary English. A line that begins with "Expert name:" tells you the usual name of the idea just introduced. You can read past those lines and lose nothing in the argument. Symbols are Unicode characters.
+
+Read the sections in order. Each rule is stated, then used on an example. The last section repeats the rules without the lessons, for lookup.
+
+This sheet builds one system. It does not build a second copy of that system under an older name. Reasoning with whole propositions, and reasoning with "for every" and "there exists," appear when the rules that justify them are in place, and they are named there.
+
+Deliberately absent: Peano arithmetic as its own axiom list, set theory as a foundation, a separate propositional calculus placed before this system, model theory, and the construction of the integers, the rationals, and the reals. Numbers are introduced here as one package with two builders, zero and successor. A closing note says what the consistency certificate assumes. It does not teach that assumption.
+
+================================================================================
+0. Figures
+================================================================================
+
+A mark is a shape you can copy. Two ink spots are the same mark when the shapes match. The theory talks about the shape. It does not talk about which drop of ink was used.
+
+Expert name: the relation between the ink spots is equiformity. The shape is a sign-design. The ink spot is a token of that sign-design. The distinction between the shape and the ink spot is the type–token distinction. The word "type" in that older phrase is not the word "type" used later in this sheet. From here on, a shape of a mark is called a sign-design.
+
+A row is marks written one after another. Brackets are marks. A bracketed row displays a nested figure: you can see which brackets match, and you can take the row apart into the inner figures. The figure (a • (b • c)) comes apart into the mark a and the figure (b • c). It does not also come apart into (a • b) and c. One bracketed row displays one nested figure.
+
+Expert name: unique readability. The nested figure is an abstract syntax tree. The row is its concrete syntax.
+
+An instruction has a fixed shape with holes. A hole is filled by a whole figure, and the same hole is filled by the same figure in every part of the instruction. An instruction says: if you already have figures that match the premises, you may write the conclusion.
+
+Expert name: a hole is a schematic variable, also called a metavariable.
+
+A derivation is a finite chain of figures in which each line is a starting figure or comes from earlier lines by one instruction. To check a chain, inspect it. Checking one chain does not tell you that no chain ends in some bad figure. That second claim talks about every chain at once, including chains you have not written. It is postponed to the closing note.
+
+Expert name: the marks, the starting figures, and the instructions together are a formal system. A line produced by the instructions is a theorem of that system. The instructions are production rules.
+
+Example. Marks a and b. Starting figure: a. Two instructions.
+
+  R1. From a row x, you may write x followed by b.
+  R2. From a row that ends in b b, you may replace that ending by a.
+
+Chain:
+
+  1. a            starting figure
+  2. a b          R1 from 1, with x filled by a
+  3. a b b        R1 from 2, with x filled by a b
+  4. a a          R2 from 3
+
+Line 4 is allowed because line 3 matches the premise of R2. A chain that jumps from a b to a a is not a derivation: the premise of R2 asks for two b marks at the end, and a b has one.
+
+Sameness of shape, as used above, is settled by looking. Later the system will also treat two differently written figures as the same when one computes to the other. That is a new relation. It is not equiformity.
+
+================================================================================
+1. Judgments and contexts
+================================================================================
+
+From here on, a claim has one of two shapes.
+
+  Γ ⊢ t : A
+
+Read: from the list Γ, the figure t has classifier A.
+
+  Γ ⊢ t ≡ s
+
+Read: from the list Γ, the figure t computes as the figure s.
+
+Γ is a context: a finite list of names, each with a classifier. The list on the left holds the assumptions you are allowed to use. The order is the order the names were introduced. A name may be used only after it has been introduced.
+
+Expert name: Γ ⊢ t : A is a typing judgment. Γ ⊢ t ≡ s is definitional equality, also called judgmental equality. Γ is a context. t is a term. When A is a classifier of terms, A is a type.
+
+Rules.
+
+Empty context. The empty list is a context. It is written ·.
+
+Extend. If Γ is a context, and Γ ⊢ A : Sort u, and the name x is not already in Γ, then Γ, x : A is a context. Sort u is explained in the next section. Until then, read "A : Sort u" as "A is a classifier."
+
+Variable. If x : A occurs in Γ, then Γ ⊢ x : A.
+
+Example.
+
+  ·                                          is a context
+  · ⊢ Sort 1 : Sort 2                        the next section gives this rule
+  A is fresh
+  ·, A : Sort 1                              is a context
+  A : Sort 1 ⊢ A : Sort 1                    variable rule
+
+Then, once A is known to be a classifier at the right level:
+
+  A : Type, x : A ⊢ x : A
+
+The name x was introduced with classifier A and no further information. Anything concluded from x alone holds for an arbitrary element of A.
+
+Substitution. You may replace a free name x in a figure by a figure t of the same classifier. A name is free when no binder in the figure claims it. Binders, introduced below, are λ, Π, and let. The figure t must be free for x: no free name of t may land under a binder that uses the same name. If it would, rename the binder first. Renaming a binder to a fresh name does not change the figure.
+
+Expert name: the restriction is capture-avoiding substitution. A figure that satisfies it is free for the name.
+
+Example, legal. In λ y : A, x the name x is free and y is bound. Substituting a for x yields λ y : A, a. The mark a was not captured.
+
+Example, illegal. In λ x : A, x every x is bound. There is no free x to substitute for. Writing λ x : A, a as if you had substituted inside the binder is a different figure, not a substitution into this one.
+
+Example, capture. Take the figure λ y : A, x and the substitute y. Putting y for x without renaming yields λ y : A, y, whose y is bound and no longer means the y you substituted. The legal result renames the binder first: λ z : A, y.
+
+================================================================================
+2. Universes
+================================================================================
+
+Classifiers themselves have classifiers. The classifiers of classifiers are universes, written Sort u. The mark u is a universe level.
+
+Levels are built as follows.
+
+  0 is a level.
+  If u is a level, then u+1 is a level.
+  If u and v are levels, then max(u, v) is a level.
+  If u and v are levels, then imax(u, v) is a level.
+
+max(u, v) is the greater of the two. imax is the same, except that imax(u, 0) is 0. A product that lands in Sort 0 stays in Sort 0, however large the domain is. Section 3 uses this, and section 7 says what it is for.
+
+Two abbreviations:
+
+  Prop    means Sort 0
+  Type    means Sort 1
+  Type u  means Sort (u+1)
+
+Prop is the universe of propositions. Type is the universe of ordinary mathematical types, such as the type of numbers.
+
+Rule. If Γ is a context, then
+
+  Γ ⊢ Sort u : Sort (u+1)
+
+Examples.
+
+  · ⊢ Prop : Type
+  · ⊢ Type : Type 1
+  · ⊢ Type 1 : Type 2
+
+There is no rule that gives Sort u : Sort u. In particular, Type : Type is not a rule. Each universe is classified by the next one.
+
+Cumulativity. If Γ ⊢ A : Sort u and the level u is less than or equal to the level v, then Γ ⊢ A : Sort v. A classifier formed at a smaller level may be used at a larger level.
+
+Example. Once the type of numbers is in place, Nat : Type. By cumulativity, Nat : Type 1 as well. The rule does not give Nat : Prop.
+
+Expert name: these are Russell-style universes. "A is a type" is not a separate form of claim. It is the ordinary judgment A : Sort u. Older presentations used a separate claim, written "A type," and had no universe object. This sheet uses the universe form. A type, the noun, is a figure A for which A : Sort u. The property of being a type is that judgment. The property of being an element of A is the judgment t : A. The noun and the property are the two sides of one relation, written :.
+
+================================================================================
+3. Dependent functions
+================================================================================
+
+A function sends an element of a classifier A to a result. The classifier of the result may mention the element.
+
+Formation. If Γ ⊢ A : Sort u and Γ, x : A ⊢ B : Sort v, then
+
+  Γ ⊢ (Π x : A, B) : Sort (imax(u, v))
+
+Read Π x : A, B as: for each x of classifier A, a result of classifier B, where B may contain x.
+
+When x does not occur free in B, write A → B for Π x : A, B. That is a function whose result classifier ignores the input.
+
+When B : Prop, the level calculation gives imax(u, 0) = 0, so
+
+  Γ ⊢ (Π x : A, B) : Prop
+
+A statement of the form "for every x in A, the proposition B" is itself a proposition, even if A is as large as Type.
+
+Expert name: Π x : A, B is a dependent function type, a Π-type. A → B is a non-dependent function type. When the result is a proposition, Π is universal quantification.
+
+Introduction. If Γ, x : A ⊢ b : B, and the product Π x : A, B is well-formed, then
+
+  Γ ⊢ (λ x : A, b) : (Π x : A, B)
+
+The name x is bound in b. From the assumption that you have an arbitrary x : A, and a construction b of B, you may build a function.
+
+Elimination. If Γ ⊢ f : (Π x : A, B) and Γ ⊢ a : A, then
+
+  Γ ⊢ f a : B[a/x]
+
+B[a/x] is B with a substituted for the free name x, avoiding capture.
+
+Conversion. If Γ ⊢ t : A and Γ ⊢ A ≡ B and Γ ⊢ B : Sort u, then Γ ⊢ t : B. A figure built for one classifier may be used at another when the two classifiers compute as the same classifier.
+
+Expert name: λ x : A, b is a lambda abstraction. f a is application. Conversion is the conversion rule. Reading a proof as a term, and a proposition as a classifier, is the Curry–Howard correspondence. Implication introduction is λ. Implication elimination is application. The fragment that uses only non-dependent arrows is the simply typed lambda calculus.
+
+Examples.
+
+Identity. For any type A and any x of that type, the result is x.
+
+  id : Π A : Type, A → A
+  id = λ A : Type, λ x : A, x
+
+The inner arrow does not depend on x. The outer product does depend on A: the result classifier A → A mentions A. So the outer binder is a real dependent product, not a plain arrow from one fixed type.
+
+  id Nat : Nat → Nat
+  id Nat zero : Nat
+
+Constant function. The result ignores the second input.
+
+  const : Π A : Type, Π B : Type, A → B → A
+  const = λ A : Type, λ B : Type, λ x : A, λ y : B, x
+
+Failed universal step. Suppose the context contains a particular number and an assumption about it:
+
+  n : Nat, h : n = zero
+
+The figure h has classifier n = zero. Discharging n alone, while leaving h in place, is illegal: h mentions n, so h is not available in the smaller context. The legal abstraction takes both assumptions:
+
+  λ n : Nat, λ h : n = zero, h
+    : Π n : Nat, (n = zero → n = zero)
+
+That is "every number that is zero is zero." It is not "every number is zero."
+
+================================================================================
+4. Computation
+================================================================================
+
+Definitional equality, the judgment Γ ⊢ t ≡ s, is the relation used by the conversion rule. It is generated by the following rules. The figures in each rule are assumed well-classified in Γ.
+
+Equivalence.
+
+  t ≡ t
+  from t ≡ s, conclude s ≡ t
+  from t ≡ s and s ≡ r, conclude t ≡ r
+
+Congruence. The relation passes inside builders.
+
+  from f ≡ f' and a ≡ a', conclude f a ≡ f' a'
+  from b ≡ b', conclude (λ x : A, b) ≡ (λ x : A, b')
+  from A ≡ A' and B ≡ B', conclude (Π x : A, B) ≡ (Π x : A', B')
+  from v ≡ v' and b ≡ b', conclude
+    (let x : A := v; b) ≡ (let x : A := v'; b')
+
+β. A function applied to an argument computes by substitution.
+
+  (λ x : A, b) a  ≡  b[a/x]
+
+η. A function is the function that applies it.
+
+  (λ x : A, f x) ≡ f     when x is not free in f
+
+let and ζ. A local definition may be opened.
+
+  If Γ ⊢ v : A and Γ, x : A ⊢ b : B, then
+    Γ ⊢ (let x : A := v; b) : B[v/x]
+
+  let x : A := v; b  ≡  b[v/x]
+
+δ. A name defined to be a figure computes as that figure. If c is defined by c = v, then c ≡ v. A name introduced as a theorem stays folded during ordinary computation, so a proof is not opened unless you ask. Two proofs of one proposition are still identified, by the rule in section 7.
+
+Expert name: β-reduction, η-conversion, ζ-reduction, δ-reduction. These four computation rules, together with equivalence and congruence, generate definitional equality.
+
+Examples.
+
+  (λ x : Nat, x) zero  ≡  zero                                β
+
+  (λ x : Nat, λ y : Nat, x) zero  ≡  (λ y : Nat, zero)        β
+  and a second β, on an argument a, gives zero
+
+  id  ≡  (λ A : Type, λ x : A, id A x)                         η, twice
+
+  let x : Nat := zero; x  ≡  zero                              ζ
+
+  let f : Nat → Nat := (λ n : Nat, n); f zero  ≡  zero         ζ, then β
+
+  id Nat zero  ≡  zero                                         δ for id, then β
+
+Congruence. If f ≡ g and a ≡ b, then f a ≡ g b. In particular
+
+  (λ x : Nat, x) zero  ≡  (λ y : Nat, y) zero
+
+because the two functions are equal by renaming a binder, and the arguments are the same.
+
+================================================================================
+5. Packages built by constructors
+================================================================================
+
+A package is a new classifier, introduced by naming the ways to build an element. Each way is a constructor. A constructor may take arguments. An argument classifier may mention earlier arguments.
+
+The declaration may take parameters, which stay fixed for the whole package, and indices, which may vary from one constructor result to another. Section 6 shows both. The type of numbers has neither. Equality has an index.
+
+You may inspect an element only by saying what to do on each constructor. That inspection method is the recursor. On a constructor, the recursor computes by the ι rule: it steps to the branch you gave for that constructor, with the constructor's arguments and, when an argument is itself an element of this package, the result of inspecting that argument.
+
+Pattern matching is a way of writing a recursor. It is not a second mechanism.
+
+Expert name: an inductive type. The inspection method is a recursor, also called an eliminator. The computation step is ι-reduction.
+
+Positivity. A constructor may receive an element of the package being defined. Successor does that: it takes a number and returns a number. A constructor may not receive a function that asks for such an element as an input.
+
+Illegal:
+
+  Bad, with one constructor
+    mk : (Bad → Nat) → Bad
+
+The arrow Bad → Nat asks for a Bad as input. An element would contain a function that consumes an element, and inspection would not reach a smaller element. The declaration is rejected.
+
+Legal:
+
+  succ : Nat → Nat
+
+The argument is a number. It is not a function that consumes a number.
+
+Expert name: the rejected declaration fails the strict positivity test.
+
+Single-constructor η. For a package with exactly one constructor mk that takes fields, an element is the constructor applied to its projections.
+
+  s  ≡  mk (proj₁ s) (proj₂ s) …
+
+The example is in section 6, on pairs.
+
+Expert name: structure η.
+
+================================================================================
+6. The packages used for reasoning
+================================================================================
+
+The scheme of section 5 is fixed. This section adds only the packages the rest of the sheet uses. For each one: the classifier, the constructors, what the recursor does, one computation, and one use.
+
+————————————————————————————————————————————————————————————————————————————
+True
+————————————————————————————————————————————————————————————————————————————
+
+  True : Prop
+  constructor intro : True
+
+The recursor, given a motive C : True → Sort u and a value for C intro, sends any proof of True to that value. On intro it computes to the value you supplied.
+
+Use. True is the proposition you may always prove. intro is the proof.
+
+————————————————————————————————————————————————————————————————————————————
+False
+————————————————————————————————————————————————————————————————————————————
+
+  False : Prop
+  no constructors
+
+The recursor needs no branches, because there is no constructor to handle.
+
+  False.rec : Π C : Sort u, False → C
+
+There is nothing for it to compute on, because no element of False can be built. The typing rule is still available: from a proof of False you may build an element of any classifier C.
+
+Use. From a contradiction you may conclude any proposition. Take C to be that proposition.
+
+Expert name: ex falso quodlibet. False.rec is ex falso.
+
+Negation is an abbreviation, not a package.
+
+  ¬ A    means    A → False
+
+Example. A proof of ¬ A is a function. Given a : A, it returns a proof of False. Given h : ¬ A and a : A, the application h a is a proof of False, and False.rec turns that into a proof of any chosen proposition.
+
+————————————————————————————————————————————————————————————————————————————
+And
+————————————————————————————————————————————————————————————————————————————
+
+  And : Prop → Prop → Prop
+  constructor intro : Π A : Prop, Π B : Prop, A → B → And A B
+
+Write A ∧ B for And A B.
+
+The recursor opens one proof of A ∧ B into the two proofs it was built from. On a constructor it computes as follows.
+
+  And.rec branch (intro a b)  ≡  branch a b
+
+The two projections are recursors.
+
+  And.left  (intro a b)  ≡  a
+  And.right (intro a b)  ≡  b
+
+Use. From ha : A and hb : B, the figure intro ha hb is a proof of A ∧ B. From h : A ∧ B, the figures And.left h and And.right h are proofs of A and of B.
+
+————————————————————————————————————————————————————————————————————————————
+Or
+————————————————————————————————————————————————————————————————————————————
+
+  Or : Prop → Prop → Prop
+  constructor inl : Π A : Prop, Π B : Prop, A → Or A B
+  constructor inr : Π A : Prop, Π B : Prop, B → Or A B
+
+Write A ∨ B for Or A B.
+
+The recursor is proof by cases. The motive C must land in Prop. Section 7 says why.
+
+  from fa : A → C
+  and  fb : B → C
+  and  h  : A ∨ B
+  conclude Or.rec fa fb h : C
+
+Computation:
+
+  Or.rec fa fb (inl a)  ≡  fa a
+  Or.rec fa fb (inr b)  ≡  fb b
+
+Use. From ha : A you may conclude A ∨ B by inl ha. From hb : B you may conclude A ∨ B by inr hb. From a proof of A ∨ B, a proof of a proposition C from A, and a proof of C from B, you may conclude C.
+
+————————————————————————————————————————————————————————————————————————————
+Eq
+————————————————————————————————————————————————————————————————————————————
+
+Equality of two elements of a type α is a package. The parameter α and the left element stay fixed. The right element is an index.
+
+  Eq : Π α : Sort u, α → α → Prop
+  constructor refl : Π α : Sort u, Π a : α, Eq α a a
+
+Write a = b for Eq α a b. The type α is read off from a and b.
+
+The only way to build a proof is refl, and only when the two sides are the same element.
+
+The recursor rewrites a motive along an equality. Given a motive
+
+  M : Π b : α, (a = b) → Sort v
+
+and a value m : M a (refl a), and a proof h : a = b,
+
+  Eq.rec m h : M b h
+
+Computation:
+
+  Eq.rec m (refl a)  ≡  m
+
+Use. To turn a proof of P a into a proof of P b, given h : a = b, take the motive λ b _, P b and apply Eq.rec. This is substitution of equals for equals.
+
+Expert name: a = b is propositional equality. It is a proof object. It is not definitional equality. Definitional equality is the judgment t ≡ s of section 4. If t ≡ s, then refl is a proof of t = s, because both sides compute to one figure and conversion applies. The converse is not a rule: a proof of t = s does not by itself make t ≡ s.
+
+refl is reflexivity. Eq.rec is substitution. The recursor, with a motive that may mention the proof, is the J rule.
+
+————————————————————————————————————————————————————————————————————————————
+Nat
+————————————————————————————————————————————————————————————————————————————
+
+  Nat : Type
+  constructor zero : Nat
+  constructor succ : Nat → Nat
+
+Write 1 for succ zero, and 2 for succ 1.
+
+The recursor is induction when the motive is a proposition, and recursive definition when the motive is a type.
+
+  Nat.rec :
+    Π M : (Nat → Sort u),
+    M zero →
+    (Π n : Nat, M n → M (succ n)) →
+    Π n : Nat, M n
+
+Computation:
+
+  Nat.rec z s zero      ≡  z
+  Nat.rec z s (succ n)  ≡  s n (Nat.rec z s n)
+
+Use, as a definition. Addition recurses on the first argument.
+
+  add : Nat → Nat → Nat
+  add = λ m : Nat, λ n : Nat,
+          Nat.rec (λ _, Nat) n (λ k : Nat, λ r : Nat, succ r) m
+
+So
+
+  add zero n      ≡  n
+  add (succ m) n  ≡  succ (add m n)
+
+Use, as a proof that does not need the recursor. Π n : Nat, n = n is λ n : Nat, refl n. A fact that does need the recursor is in section 10.
+
+Expert name: Nat.rec is primitive recursion when it defines a function, and induction when it proves a proposition. This package is not the first-order theory called Peano arithmetic. The induction principle here is the recursor, not an axiom scheme added to a logic of quantifiers.
+
+————————————————————————————————————————————————————————————————————————————
+Sigma
+————————————————————————————————————————————————————————————————————————————
+
+A dependent pair is a first component a : A and a second component whose classifier may mention a.
+
+  Sigma :
+    Π A : Type, (A → Sort v) → Sort (max(1, v))
+  constructor mk :
+    Π A : Type, Π B : (A → Sort v), Π a : A, B a → Sigma A B
+
+Write ⟨a, b⟩ for mk a b when the classifiers are clear.
+
+The recursor opens a pair. The projections compute by
+
+  fst ⟨a, b⟩  ≡  a
+  snd ⟨a, b⟩  ≡  b
+
+Structure η, the example promised in section 5:
+
+  p  ≡  ⟨fst p, snd p⟩
+
+Use. A pair of numbers is an element of Sigma Nat (λ _, Nat). The classifier of the second component ignores the first, so this is an ordinary pair. A sequence whose length is the first component is a dependent pair: the classifier of the second component mentions the length.
+
+Expert name: Sigma is a Σ-type, a dependent pair. fst and snd are projections.
+
+————————————————————————————————————————————————————————————————————————————
+Exists
+————————————————————————————————————————————————————————————————————————————
+
+An existence statement has the same shape as a dependent pair, and it lands in Prop, so it does not hand back the witness.
+
+  Exists : Π A : Type, (A → Prop) → Prop
+  constructor intro :
+    Π A : Type, Π P : (A → Prop), Π a : A, P a → Exists A P
+
+Write ∃ x : A, P x for Exists A P.
+
+The recursor lands only in a proposition C. From a proof that C follows from an arbitrary witness a : A together with a proof of P a, conclude C from ∃ x : A, P x.
+
+You may not define a function that reads the witness out into a type. Sigma allows that reading, because Sigma does not land in Prop. Exists and Sigma are different packages.
+
+Use. From t : A and h : P t, the figure intro t h proves ∃ x : A, P x.
+
+————————————————————————————————————————————————————————————————————————————
+Nonempty
+————————————————————————————————————————————————————————————————————————————
+
+  Nonempty : Π A : Sort u, Prop
+  constructor intro : Π A : Sort u, A → Nonempty A
+
+A proof of Nonempty A says that A has an element, and it does not hand the element back. Choice, in section 9, is the extra rule that takes an element.
+
+Use. intro zero proves Nonempty Nat.
+
+================================================================================
+7. Propositions as opposed to types
+================================================================================
+
+Prop is Sort 0. A classifier in Prop is a proposition. A term of that classifier is a proof. A classifier in Type, or in a larger universe, is a type of mathematical objects.
+
+Three rules separate the two.
+
+Impredicativity. Already stated as a level calculation: if B : Prop, then (Π x : A, B) : Prop, however large A is.
+
+Example. The proposition "every proposition implies itself" is
+
+  Π P : Prop, P → P
+
+and its proof is λ P : Prop, λ h : P, h. The binder ranges over all propositions, including this one. That is allowed because the result landed in Prop.
+
+The same move on Type is not allowed to land back in Type. The figure Π A : Type, A → A has classifier Type 1, not Type. Each Type u is classified by Type (u+1), so no universe contains itself.
+
+Expert name: impredicativity of Prop. The Type hierarchy is predicative.
+
+Proof irrelevance. If P : Prop, and h : P, and k : P, then
+
+  h ≡ k
+
+Any two proofs of the same proposition compute as the same proof. What a proposition contributes is whether it has a proof, not which proof it has.
+
+Example. For ha : A and hb : B, the figures intro ha hb and intro (And.left (intro ha hb)) (And.right (intro ha hb)) are both proofs of A ∧ B, so they are definitionally equal.
+
+Expert name: proof irrelevance.
+
+Elimination from Prop. A recursor for a package in Prop may build a result in a larger universe only in a narrow case. The package has no constructor, or exactly one constructor. Every argument of that constructor is itself a proposition, or is an index of the package.
+
+Allowed, and already used:
+
+  False has no constructor, so False → Nat is legal.
+  Eq has one constructor, and its data sits in the index, so a rewrite may produce a type and not only a proposition.
+  True and And have one constructor and only propositional arguments, so they may be opened into a type.
+
+Forbidden:
+
+  Or has two constructors. A motive for Or.rec must land in Prop. There is no function of classifier A ∨ B → Nat that returns zero on inl and one on inr.
+  Exists has a witness whose classifier need not be a proposition. A motive for its recursor must land in Prop. From ∃ n : Nat, n = n you do not get a Nat.
+  Nonempty has the same restriction. From Nonempty Nat you do not get a Nat, until the axiom in section 9.
+
+Expert name: large elimination. It is permitted only under the subsingleton criterion.
+
+================================================================================
+8. The logic rules
+================================================================================
+
+The rules in this section are not new permissions. Each one is a primitive rule from earlier, written in the shape used by a logic textbook, with the primitive named.
+
+Expert name: the first block is zeroth-order logic, also called propositional logic. The introduction and elimination pattern is natural deduction. The second block is first-order logic. Because each quantifier names the type it ranges over, this is many-sorted first-order logic. One-sorted first-order logic is the special case with a single domain.
+
+The classical two-valued reading of the connectives is not this section. It is section 9.
+
+————————————————————————————————————————————————————————————————————————————
+Zeroth-order rules
+————————————————————————————————————————————————————————————————————————————
+
+Implication introduction. From a derivation of B that uses an assumption A, conclude A → B, and discharge A.
+
+  Primitive: λ.
+  Example: λ h : A, h is a proof of A → A.
+
+Implication elimination. From A and from A → B, conclude B.
+
+  Primitive: application.
+  Example: from ha : A and h : A → B, the figure h ha has classifier B.
+
+Expert name of this elimination: modus ponens.
+
+Conjunction introduction. From A and from B, conclude A ∧ B.
+
+  Primitive: And.intro.
+  Example: intro ha hb has classifier A ∧ B.
+
+Conjunction elimination. From A ∧ B, conclude A. From A ∧ B, conclude B.
+
+  Primitive: And.left and And.right.
+  Example: And.left (intro ha hb) ≡ ha.
+
+Disjunction introduction. From A, conclude A ∨ B. From B, conclude A ∨ B.
+
+  Primitive: inl and inr.
+  Example: inl ha has classifier A ∨ B.
+
+Disjunction elimination. From A ∨ B, from a derivation of a proposition C from A, and from a derivation of C from B, conclude C.
+
+  Primitive: Or.rec. The motive C is a proposition.
+  Example: ¬ A → (A ∨ B → B). Assume h : ¬ A and k : A ∨ B. On a left proof a : A, the application h a is False, and False.rec yields B. On a right proof b : B, return b.
+
+    λ h : ¬ A, λ k : A ∨ B,
+      Or.rec (λ a : A, False.rec B (h a)) (λ b : B, b) k
+
+False elimination. From False, conclude any proposition C.
+
+  Primitive: False.rec.
+  Example: λ h : False, False.rec C h is a proof of False → C.
+
+Negation. ¬ A means A → False. From A and ¬ A, conclude False, by application. From a derivation of False from A, conclude ¬ A, by λ.
+
+————————————————————————————————————————————————————————————————————————————
+First-order rules
+————————————————————————————————————————————————————————————————————————————
+
+Universal introduction. From a derivation of P x in which x : A is arbitrary, conclude Π x : A, P x.
+
+  Primitive: λ, under the context rule. The name x must not occur free in an undischarged assumption other than x : A.
+  Example: λ x : A, refl x proves Π x : A, x = x.
+  Counterexample: the failed step in section 3. From n : Nat and h : n = zero you may not conclude Π n : Nat, n = zero.
+
+Universal elimination. From Π x : A, P x and from t : A, conclude P t.
+
+  Primitive: application.
+  Example: (λ x : A, refl x) t ≡ refl t, which is a proof of t = t.
+
+Existential introduction. From a witness t : A and a proof of P t, conclude ∃ x : A, P x.
+
+  Primitive: Exists.intro.
+  Example: refl zero proves zero = zero. At the witness zero, the proposition n = zero is the proposition zero = zero. So
+
+    intro zero (refl zero) : ∃ n : Nat, n = zero
+
+Existential elimination. From ∃ x : A, P x, and from a derivation of a proposition C from an arbitrary a : A and a proof of P a, conclude C. The witness and its proof must be fresh, and they must not occur free in C.
+
+  Primitive: Exists.rec.
+  Example: from ∃ n : Nat, n = n, and from λ n : Nat, λ _ : n = n, True.intro, conclude True. You do not obtain a particular number.
+
+Reflexivity. For any t, the proposition t = t has the proof refl t.
+
+  Primitive: refl.
+  Example: refl zero : zero = zero.
+
+Substitution. From a = b and a proof of P a, conclude P b.
+
+  Primitive: Eq.rec, with motive λ b _, P b.
+  Example: from h : a = b and from refl a : a = a, take P x to be x = a. Substitution yields b = a. Equality can be reversed. The motive does not depend on the proof h.
+
+A proposition may mention propositions, as in Π P : Prop, P → P. A quantifier may range over a type of objects, as in Π n : Nat, n = n. Those are the two blocks above. Nothing in this section adds a permission beyond sections 3 through 7.
+
+================================================================================
+9. Classical axioms, quotients, and the Boolean reading
+================================================================================
+
+The rules so far are the constructive part of the system. Lean adds three further primitives so that ordinary classical mathematics can be stated. They are not derived from the earlier rules.
+
+————————————————————————————————————————————————————————————————————————————
+Propositional extensionality
+————————————————————————————————————————————————————————————————————————————
+
+Write P ↔ Q for (P → Q) ∧ (Q → P).
+
+  propext : Π P : Prop, Π Q : Prop, (P ↔ Q) → P = Q
+
+If two propositions imply each other, they are equal as elements of Prop.
+
+Example. For any P : Prop,
+
+  to    = λ h : P, intro h True.intro          : P → (P ∧ True)
+  fro   = λ h : P ∧ True, And.left h           : (P ∧ True) → P
+  both  = intro to fro                          : P ↔ (P ∧ True)
+
+  propext P (P ∧ True) both : P = (P ∧ True)
+
+Expert name: propositional extensionality.
+
+————————————————————————————————————————————————————————————————————————————
+Choice
+————————————————————————————————————————————————————————————————————————————
+
+  choice : Π A : Sort u, Nonempty A → A
+
+From a proof that A has an element, you get an element of A. The result does not compute to the element you may have packed into the proof. The figure intro zero proves Nonempty Nat, and choice Nat (intro zero) has classifier Nat. It does not compute as zero.
+
+Expert name: the axiom of choice, in the form "every nonempty type has a chosen element."
+
+————————————————————————————————————————————————————————————————————————————
+Quotients
+————————————————————————————————————————————————————————————————————————————
+
+Given a type A and a relation r : A → A → Prop, the quotient is a type whose elements are classes of elements of A.
+
+  Quot    : Π A : Sort u, (A → A → Prop) → Sort u
+  Quot.mk : Π r : (A → A → Prop), A → Quot A r
+
+Write [a] for Quot.mk r a when r is clear.
+
+  Quot.lift :
+    Π f : (A → B),
+    (Π a : A, Π b : A, r a b → f a = f b) →
+    Quot A r → B
+
+  Quot.ind :
+    Π M : (Quot A r → Prop),
+    (Π a : A, M [a]) →
+    Π q : Quot A r, M q
+
+Computation:
+
+  Quot.lift f resp [a]  ≡  f a
+
+Quot.ind says that to prove a proposition of every class, it is enough to prove it of every [a]. Quot.lift says that a function on A which sends related elements to equal results descends to the classes.
+
+Example. Let r be the relation on Nat that holds of every pair, so a proof of r m n is True.intro. The constant function λ _ : Nat, zero sends related numbers to equal results, by refl zero. So
+
+  Quot.lift (λ _, zero) (λ m n, λ _, refl zero)
+
+has classifier Quot Nat r → Nat, sends every class to zero, and on [succ zero] computes as zero.
+
+The integers are this construction on pairs of numbers. The pair (a, b) stands for a minus b, and (a, b) is related to (c, d) when a + d = b + c. That construction is not carried out in this sheet.
+
+Expert name: a quotient type.
+
+————————————————————————————————————————————————————————————————————————————
+Two consequences, stated and used, not derived here
+————————————————————————————————————————————————————————————————————————————
+
+Excluded middle follows from choice together with propositional extensionality. The derivation is not part of this sheet. The statement is
+
+  em : Π P : Prop, P ∨ ¬ P
+
+Use. From excluded middle and the zeroth-order rules, a proof of ¬¬ P yields a proof of P.
+
+  dne : Π P : Prop, ¬¬ P → P
+  dne = λ P : Prop, λ h : ¬¬ P,
+          Or.rec
+            (λ hp : P, hp)
+            (λ hn : ¬ P, False.rec P (h hn))
+            (em P)
+
+The left branch returns the proof of P. The right branch feeds the proof of ¬ P to h, obtains False, and uses ex falso. Or.rec is legal because the motive P is a proposition.
+
+Expert name: the law of excluded middle. The term dne is double-negation elimination.
+
+Function extensionality follows from quotients. The derivation is not part of this sheet. The statement is
+
+  funext :
+    Π A : Sort u, Π B : (A → Sort v),
+    Π f : (Π x : A, B x), Π g : (Π x : A, B x),
+    (Π x : A, f x = g x) → f = g
+
+A use sits at the end of section 10, after the pointwise fact it needs.
+
+Expert name: function extensionality.
+
+————————————————————————————————————————————————————————————————————————————
+The Boolean reading
+————————————————————————————————————————————————————————————————————————————
+
+With excluded middle, every proposition is, as a matter of proof, true or false: for each P you are given a proof of P ∨ ¬ P. With propositional extensionality, propositions that imply each other are equal. A proof of P yields P = True. A proof of ¬ P yields P = False. Up to that equality, Prop has two values.
+
+The connectives then agree with this table. T stands for true and F for false.
+
+  A   B     ¬ A     A ∧ B     A ∨ B     A → B
+  T   T      F        T         T         T
+  T   F      F        F         T         F
+  F   T      T        F         T         T
+  F   F      T        F         F         T
+
+Under this reading, A → B agrees with ¬ A ∨ B. Without excluded middle, a proof of ¬ A ∨ B is a decision between two cases, and a proof of A → B is a function. The system does not identify them until the classical axioms are in use.
+
+The table explains the classical meaning of the connectives. It does not check derivations. A derivation is checked by the rules. For an arbitrary proposition you are not shown which row it occupies. You are given a proof of P ∨ ¬ P, and you reason by cases.
+
+Expert name: Boolean logic is zeroth-order logic read through this table. The two-valued structure is the two-element Boolean algebra. Building Boolean algebra as its own topic is not part of this sheet. The table is the whole of that structure used here.
+
+================================================================================
+10. Three proofs
+================================================================================
+
+No new rules. Each proof is a chain you can check from the rules above.
+
+————————————————————————————————————————————————————————————————————————————
+A propositional fact
+————————————————————————————————————————————————————————————————————————————
+
+Claim. Π A : Prop, Π B : Prop, (A ∧ B) → (B ∧ A).
+
+Term.
+
+  swap = λ A : Prop, λ B : Prop, λ h : A ∧ B,
+           intro (And.right h) (And.left h)
+
+Chain.
+
+  1. Assume A : Prop, B : Prop, and h : A ∧ B.       extend the context
+  2. And.right h : B                                  conjunction elimination
+  3. And.left h : A                                   conjunction elimination
+  4. intro (And.right h) (And.left h) : B ∧ A         conjunction introduction
+  5. Discharge h, then B, then A, by λ.               implication introduction
+
+————————————————————————————————————————————————————————————————————————————
+A quantifier fact
+————————————————————————————————————————————————————————————————————————————
+
+Claim. Π A : Type, Π x : A, x = x.
+
+Term.
+
+  λ A : Type, λ x : A, refl x
+
+Chain.
+
+  1. Assume A : Type and x : A.                       extend the context
+  2. refl x : x = x                                   reflexivity
+  3. Discharge x, then A, by λ.                       universal introduction
+
+Universal elimination is the use of this proof at an element. For zero : Nat,
+
+  (λ A, λ x, refl x) Nat zero  ≡  refl zero
+
+and refl zero is a proof of zero = zero.
+
+————————————————————————————————————————————————————————————————————————————
+A numeric fact
+————————————————————————————————————————————————————————————————————————————
+
+Claim. Π n : Nat, add n zero = n.
+
+The motive is M n := (add n zero = n).
+
+Base. add zero zero ≡ zero, by the computation rule for add. The goal add zero zero = zero therefore converts to zero = zero, which refl zero proves.
+
+Step. Assume ih : add n zero = n. The goal is add (succ n) zero = succ n. By the computation rule for add,
+
+  add (succ n) zero  ≡  succ (add n zero)
+
+so it is enough to prove succ (add n zero) = succ n.
+
+Successor respects equality. For a, b : Nat and h : a = b, define
+
+  congrSucc a b h =
+    Eq.rec
+      (motive := λ c : Nat, λ _ : (a = c), succ a = succ c)
+      (refl (succ a))
+      h
+
+Fed refl, this computes to refl (succ a). Fed ih, it has classifier
+
+  succ (add n zero) = succ n
+
+Conversion along add (succ n) zero ≡ succ (add n zero) makes that a proof of the step goal.
+
+Join the base and the step with the recursor.
+
+  addZero : Π n : Nat, add n zero = n
+  addZero =
+    Nat.rec
+      (λ n : Nat, add n zero = n)
+      (refl zero)
+      (λ n : Nat, λ ih : add n zero = n,
+         congrSucc (add n zero) n ih)
+
+The step body has classifier succ (add n zero) = succ n, which converts to M (succ n). The base has classifier zero = zero, which converts to M zero.
+
+Expert name: the second clause is the induction step. The whole proof is induction on n.
+
+Function extensionality, recorded in section 9, turns the pointwise fact into equality of functions.
+
+  funext Nat (λ _ : Nat, Nat)
+    (λ n : Nat, add n zero)
+    (λ n : Nat, n)
+    addZero
+
+has classifier (λ n : Nat, add n zero) = (λ n : Nat, n). The rule η does not give this by itself: for a bare name n, the figures add n zero and n do not compute as one another. The left one unfolds only when n is zero or successor.
+
+================================================================================
+11. Rule sheet
+================================================================================
+
+Primitives, unless a line says it is a consequence. Γ is a context. Levels u and v are universe levels. Substitution avoids capture.
+
+Context
+
+  ·                                                is a context
+  Γ context, Γ ⊢ A : Sort u, x fresh          ⇒   Γ, x : A is a context
+  x : A occurs in Γ                           ⇒   Γ ⊢ x : A
+
+Universes
+
+  Γ ⊢ Sort u : Sort (u+1)
+  Prop = Sort 0
+  Type = Sort 1
+  Type u = Sort (u+1)
+  Levels: 0, u+1, max(u, v), imax(u, v)
+  imax(u, 0) = 0
+  imax(u, v+1) = max(u, v+1)
+  Γ ⊢ A : Sort u and u ≤ v                    ⇒   Γ ⊢ A : Sort v
+  There is no rule of the form Sort u : Sort u
+
+Dependent functions
+
+  Γ ⊢ A : Sort u
+  Γ, x : A ⊢ B : Sort v
+  ⇒  Γ ⊢ (Π x : A, B) : Sort (imax(u, v))
+
+  If x is not free in B, then A → B abbreviates Π x : A, B
+
+  Γ, x : A ⊢ b : B
+  ⇒  Γ ⊢ (λ x : A, b) : (Π x : A, B)
+
+  Γ ⊢ f : (Π x : A, B)
+  Γ ⊢ a : A
+  ⇒  Γ ⊢ f a : B[a/x]
+
+  Γ ⊢ t : A
+  Γ ⊢ A ≡ B
+  Γ ⊢ B : Sort u
+  ⇒  Γ ⊢ t : B
+
+Computation
+
+  t ≡ t
+  t ≡ s                                        ⇒  s ≡ t
+  t ≡ s and s ≡ r                              ⇒  t ≡ r
+  f ≡ f' and a ≡ a'                            ⇒  f a ≡ f' a'
+  b ≡ b'                                       ⇒  (λ x : A, b) ≡ (λ x : A, b')
+  A ≡ A' and B ≡ B'                            ⇒  (Π x : A, B) ≡ (Π x : A', B')
+  (λ x : A, b) a                               ≡  b[a/x]                 β
+  (λ x : A, f x)                               ≡  f                      η
+                                                 when x is not free in f
+  Γ ⊢ v : A and Γ, x : A ⊢ b : B
+  ⇒  Γ ⊢ (let x : A := v; b) : B[v/x]
+  let x : A := v; b                            ≡  b[v/x]                 ζ
+  c defined as v                               ⇒  c ≡ v                  δ
+
+Packages
+
+  A package names its constructors.
+  Parameters stay fixed. Indices may vary.
+  In a constructor argument, the package occurs only strictly positively.
+  The recursor has one branch for each constructor.
+  On a constructor, the recursor steps to that branch.                  ι
+  Pattern matching is notation for a recursor.
+  With one constructor mk,
+    s ≡ mk (proj₁ s) (proj₂ s) …                                       structure η
+
+True : Prop
+  intro : True
+
+False : Prop
+  no constructors
+  False.rec : Π C : Sort u, False → C
+  ¬ A abbreviates A → False
+
+And : Prop → Prop → Prop
+  intro : A → B → A ∧ B
+  And.rec branch (intro a b) ≡ branch a b
+  And.left (intro a b) ≡ a
+  And.right (intro a b) ≡ b
+
+Or : Prop → Prop → Prop
+  inl : A → A ∨ B
+  inr : B → A ∨ B
+  Or.rec fa fb (inl a) ≡ fa a
+  Or.rec fa fb (inr b) ≡ fb b
+  The motive of Or.rec lands in Prop.
+
+Eq : Π α : Sort u, α → α → Prop
+  refl : Π a : α, a = a
+  From m : M a (refl a) and h : a = b, conclude Eq.rec m h : M b h
+  Eq.rec m (refl a) ≡ m
+
+Nat : Type
+  zero : Nat
+  succ : Nat → Nat
+  Nat.rec z s zero ≡ z
+  Nat.rec z s (succ n) ≡ s n (Nat.rec z s n)
+  add zero n ≡ n
+  add (succ m) n ≡ succ (add m n)
+
+Sigma : Π A : Type, (A → Sort v) → Sort (max(1, v))
+  mk : Π a : A, B a → Sigma A B
+  fst ⟨a, b⟩ ≡ a
+  snd ⟨a, b⟩ ≡ b
+  p ≡ ⟨fst p, snd p⟩
+
+Exists : Π A : Type, (A → Prop) → Prop
+  intro : Π a : A, P a → (∃ x : A, P x)
+  The motive of the Exists recursor lands in Prop.
+
+Nonempty : Π A : Sort u, Prop
+  intro : A → Nonempty A
+  The motive of the Nonempty recursor lands in Prop.
+
+Propositions
+
+  If B : Prop, then (Π x : A, B) : Prop                          impredicativity
+  If h : P and k : P and P : Prop, then h ≡ k                    proof irrelevance
+  A package in Prop eliminates into a larger universe only when
+  it has at most one constructor, and every argument of that
+  constructor is a proposition or an index.
+
+Zeroth-order shape of those rules
+
+  From B under assumption A, conclude A → B                      λ
+  From A and A → B, conclude B                                   application
+  From A and B, conclude A ∧ B                                   And.intro
+  From A ∧ B, conclude A, and conclude B                         And.left, And.right
+  From A, conclude A ∨ B. From B, conclude A ∨ B                 inl, inr
+  From A ∨ B, and C from A, and C from B, conclude C             Or.rec
+    where C is a proposition
+  From False, conclude C                                         False.rec
+
+First-order shape of those rules
+
+  From P x with x : A arbitrary, conclude Π x : A, P x           λ
+  From Π x : A, P x and t : A, conclude P t                       application
+  From t : A and P t, conclude ∃ x : A, P x                       Exists.intro
+  From ∃ x : A, P x and from C built from a fresh witness,
+    conclude C, where C is a proposition                          Exists.rec
+  t = t                                                           refl
+  From a = b and P a, conclude P b                                Eq.rec
+
+Classical primitives
+
+  propext : (P ↔ Q) → P = Q
+  choice : Nonempty A → A
+  choice does not compute to the element packed into the proof
+  Quot r is a type when r : A → A → Prop
+  Quot.mk : A → Quot r
+  Quot.lift f resp [a] ≡ f a
+    when resp proves that r a b implies f a = f b
+  Quot.ind : from (Π a : A, M [a]), conclude (Π q : Quot r, M q)
+    when M q is a proposition
+
+Consequences, not primitives
+
+  em : Π P : Prop, P ∨ ¬ P
+    follows from choice and propext; derivation omitted
+  funext : (Π x : A, f x = g x) → f = g
+    follows from quotients; derivation omitted
+
+Boolean reading, explanatory only
+
+  With em and propext, every proposition equals True or equals False.
+  ¬ T = F and ¬ F = T
+  T ∧ T = T, and any other conjunction of T with F is F
+  A ∨ B is F only when both are F
+  A → B is F only when A is T and B is F
+  The table does not check derivations.
+
+================================================================================
+Closing note
+================================================================================
+
+A checker for this system, the con-leche checker, accepts a declaration only when that declaration has a model in a certain set theory. In the model, a type denotes a set, a term denotes an element of that set, a proposition denotes a truth value, and False denotes the empty set. Computation preserves what the figures denote. Because False denotes the empty set, the checker does not accept a proof of False.
+
+The set theory used for the model is ZF without the axiom of infinity and without the axiom of choice, plus an ω-chain of Grothendieck universes. The axioms in use are extensionality, pairing, union, power set, regularity, and replacement, together with a chain
+
+  univ 0 ∈ univ 1 ∈ univ 2 ∈ …
+
+Infinity is derivable from the chain. Choice on the model side is inherited from Lean, used as the language in which the proof of the model is written.
+
+This note is a consistency certificate for the checker. It is not a layer of the system built above. None of the rules in this sheet is defined from it.
+
+Expert name: relative consistency. The certificate is relative to the consistency of ZF without infinity and without choice, plus an ω-chain of Grothendieck universes. The fragment is the one accepted by con-leche. The wider project of checking the Lean kernel without extra comparisons is called lean4lean.
+
+End of document.

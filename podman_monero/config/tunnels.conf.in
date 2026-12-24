@@ -1,0 +1,8 @@
+# Inbound P2Pool tunnel. Port 37888 is mini, 37890 is nano.
+# The key file is created in the i2pd data directory on first start. Keep it.
+
+[p2pool]
+type = server
+host = 127.0.0.1
+port = __P2P_PORT__
+keys = p2pool.dat

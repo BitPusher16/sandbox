@@ -1,0 +1,17 @@
+[Container]
+ContainerName=monero-monerod
+Image=__MONEROD_IMAGE__
+Pod=monero-stack.pod
+Volume=__DATA_DIR__/monero:/home/monero/.bitmonero:Z
+# Flags only. The image entrypoint already runs monerod --non-interactive.
+# Restricted RPC and ZMQ listen on the pod localhost and are not published on the host.
+Exec=--rpc-restricted-bind-ip=127.0.0.1 --rpc-restricted-bind-port=18089 --zmq-pub=tcp://127.0.0.1:18083 --no-igd --enable-dns-blocklist --prune-blockchain --sync-pruned-blocks --db-sync-mode=safe --out-peers=32 --in-peers=64 --max-concurrency=2 --ban-list=/home/monero/ban_list.txt
+
+[Service]
+Restart=always
+RestartSec=15
+TimeoutStartSec=900
+Nice=5
+
+[Install]
+WantedBy=default.target

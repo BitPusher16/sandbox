@@ -28,6 +28,10 @@ https://defold.com/manuals/input-mouse-and-touch/
 
 https://defold.com/manuals/input/
 
+https://defold.com/manuals/input-mouse-and-touch/
+
+q: do android/iphone have "back" signals?
+
 
 # todo
 

@@ -1,0 +1,34 @@
+-- Natural numbers, addition, and a one-line proof that n + 0 = n.
+--
+-- `MATCH` is level-2 syntax. The checker turns it into `REC`, the recursor,
+-- which is the only form of recursion the kernel accepts. The succ branch
+-- does not call `add`. It receives `ih`, the value already computed for the
+-- smaller number. That is structural recursion (Paulin-Mohring's iota rule).
+-- https://coq.inria.fr/doc/master/refman/language/core/inductive.html
+--
+-- Equality is `Id`, an inductive in Type, not a Prop. `refl Ty a` is the
+-- proof that a equals a. The proof of add_zero_right is just refl, because
+-- the checker computes `add n zero` down to `n` before it compares the two
+-- sides. Lean's Prop-valued `Eq` can do this only with extra kernel rules
+-- (proof irrelevance). Those rules are not in this checker.
+-- https://en.wikipedia.org/wiki/Calculus_of_inductive_constructions
+
+# LEVEL 2
+# UNIVERSES 0
+
+INDUCTIVE Nat : Type 0 WHERE
+| zero : Nat
+| succ : Nat -> Nat
+
+INDUCTIVE Id (Ty : Type 0) : Ty -> Ty -> Type 0 WHERE
+| refl : FORALL (a : Ty), Id Ty a a
+
+DEF add : Nat -> Nat -> Nat :=
+  FUN (n : Nat) => FUN (m : Nat) =>
+    MATCH m RETURN (FUN (_k : Nat) => Nat) WITH
+    | zero => n
+    | succ k WITH ih => succ ih
+    END
+
+THEOREM add_zero_right : FORALL (n : Nat), Id Nat (add n zero) n :=
+  FUN (n : Nat) => refl Nat n

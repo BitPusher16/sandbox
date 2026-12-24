@@ -114,3 +114,11 @@ embedded_instances {
     y: 640.0
   }
 }
+embedded_instances {
+  id: "menu"
+  data: "components {\n"
+  "  id: \"menu\"\n"
+  "  component: \"/main/menu.gui\"\n"
+  "}\n"
+  ""
+}
