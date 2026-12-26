@@ -1,0 +1,25 @@
+-- `MATCH` is `REC` with the functions written for you.
+-- `| zero => n` has no names: zero has no arguments.
+-- `| succ k ih => ...` names the smaller number and the result for it.
+-- Those two types are the succ method type from chapter 2, computed by
+-- `method_type` in chapter 4.
+
+INDUCTIVE Nat : Type 0 WHERE
+| zero : Nat
+| succ : Nat -> Nat
+END
+
+INDUCTIVE Id (Ty : Type 0) : Ty -> Ty -> Type 0 WHERE
+| refl : FORALL (a : Ty), Id Ty a a
+END
+
+DEF add : Nat -> Nat -> Nat :=
+  FUN (n : Nat) => FUN (m : Nat) =>
+    MATCH m
+      MOTIVE: FUN (k : Nat) => Nat
+    | zero => n
+    | succ k ih => succ ih
+    END.
+
+THEOREM add_zero_right : FORALL (n : Nat), Id Nat (add n zero) n :=
+  FUN (n : Nat) => refl Nat n.

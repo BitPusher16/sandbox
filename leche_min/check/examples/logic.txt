@@ -1,0 +1,49 @@
+# Implication.  "Aa -> Bb" reads "Aa implies Bb".
+# Its proof is a function: give it a proof of Aa, get back a proof of Bb.
+# Aa, Bb, Cc stand for ANY statement.
+
+THEOREM itself (Aa : Prop) : Aa -> Aa
+PROOF FUN (ha : Aa) => ha END
+
+THEOREM modus_ponens (Aa : Prop, Bb : Prop) : (Aa -> Bb) -> Aa -> Bb
+PROOF FUN (f : Aa -> Bb) => FUN (ha : Aa) => f(ha) END
+
+THEOREM chain (Aa : Prop, Bb : Prop, Cc : Prop) : (Aa -> Bb) -> (Bb -> Cc) -> Aa -> Cc
+PROOF
+  FUN (f : Aa -> Bb) => FUN (g : Bb -> Cc) => FUN (ha : Aa) => g(f(ha))
+END
+
+THEOREM ignore (Aa : Prop, Bb : Prop) : Aa -> Bb -> Aa
+PROOF FUN (ha : Aa) => FUN (hb : Bb) => ha END
+
+# Implication between equations about data.
+TYPE Nat = zero | succ(Nat)
+
+DEF pred(n : Nat) : Nat :=
+  MATCH n CASE zero: zero CASE succ(k): k END
+END
+
+# If two successors are equal, so are the numbers.
+THEOREM succ_injective (a : Nat, b : Nat) : succ(a) = succ(b) -> a = b
+PROOF FUN (h : succ(a) = succ(b)) => CONG(pred, h) END
+
+# "For all" is the same arrow, with a name: (b : Nat) -> ...
+THEOREM equal_successors (a : Nat) : (b : Nat) -> a = b -> succ(a) = succ(b)
+PROOF FUN (b : Nat) => FUN (h : a = b) => CONG(succ, h) END
+
+# From something impossible (true = false), any two numbers are equal.
+TYPE Bool = true | false
+
+DEF pick(a : Nat, b : Nat, s : Bool) : Nat :=
+  MATCH s CASE true: a CASE false: b END
+END
+
+THEOREM absurd (a : Nat, b : Nat) : true = false -> a = b
+PROOF FUN (h : true = false) => CONG(pick(a, b), h) END
+
+# Using an implication that was proved earlier.
+THEOREM peel_two (a : Nat, b : Nat) : succ(succ(a)) = succ(succ(b)) -> a = b
+PROOF
+  FUN (h : succ(succ(a)) = succ(succ(b))) =>
+    succ_injective(a, b, succ_injective(succ(a), succ(b), h))
+END

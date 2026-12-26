@@ -1,0 +1,8 @@
+-- `LET` is a function applied to a value. The checker does not have a
+-- rule for `LET`. With --trace, the body is printed as
+-- `(FUN (q : Pa) => q) p`. That application is the substitution of `p`
+-- for `q`.
+
+THEOREM let_id : FORALL (Pa : Prop), Pa -> Pa :=
+  FUN (Pa : Prop) => FUN (p : Pa) =>
+    LET q : Pa := p IN q.

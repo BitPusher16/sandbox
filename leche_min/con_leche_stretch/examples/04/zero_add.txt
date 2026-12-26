@@ -1,0 +1,34 @@
+-- The same induction as chapter 2, with Id declared instead of built in.
+-- The succ case uses `REC Id` to turn `Id Nat x y` into `Id Nat (succ x) (succ y)`.
+
+INDUCTIVE Nat : Type 0 WHERE
+| zero : Nat
+| succ : Nat -> Nat
+END
+
+INDUCTIVE Id (Ty : Type 0) : Ty -> Ty -> Type 0 WHERE
+| refl : FORALL (a : Ty), Id Ty a a
+END
+
+DEF add : Nat -> Nat -> Nat :=
+  FUN (n : Nat) => FUN (m : Nat) =>
+    REC Nat
+      MOTIVE: FUN (k : Nat) => Nat
+      METHOD zero: n
+      METHOD succ: FUN (k : Nat) => FUN (ih : Nat) => succ ih
+      TARGET: m
+    END.
+
+THEOREM zero_add : FORALL (n : Nat), Id Nat (add zero n) n :=
+  FUN (n : Nat) =>
+    REC Nat
+      MOTIVE: FUN (k : Nat) => Id Nat (add zero k) k
+      METHOD zero: refl Nat zero
+      METHOD succ: FUN (k : Nat) => FUN (ih : Id Nat (add zero k) k) =>
+        REC Id
+          MOTIVE: FUN (x : Nat) => FUN (y : Nat) => FUN (p : Id Nat x y) => Id Nat (succ x) (succ y)
+          METHOD refl: FUN (a : Nat) => refl Nat (succ a)
+          TARGET: ih
+        END
+      TARGET: n
+    END.

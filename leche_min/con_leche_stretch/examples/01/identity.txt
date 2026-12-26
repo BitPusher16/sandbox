@@ -1,0 +1,10 @@
+-- The smallest proof in this checker: a function that returns its input.
+--
+-- The proof is the function. There is no separate tactic language.
+-- `FORALL (Pa : Prop), Pa -> Pa` is itself a Prop, even though it talks about
+-- every Prop. That is the one impredicative rule, and it is only for Prop.
+-- `Pa` has one leading capital because its type is `Prop`. `p` is a proof,
+-- so `p` is lowercase.
+
+THEOREM identity : FORALL (Pa : Prop), Pa -> Pa :=
+  FUN (Pa : Prop) => FUN (p : Pa) => p.

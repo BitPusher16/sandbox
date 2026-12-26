@@ -1,0 +1,15 @@
+-- This file is supposed to fail. `succ` has two method inputs: the
+-- smaller number, and the recursive result. One name is not enough.
+
+INDUCTIVE Nat : Type 0 WHERE
+| zero : Nat
+| succ : Nat -> Nat
+END
+
+DEF bad : Nat -> Nat :=
+  FUN (n : Nat) =>
+    MATCH n
+      MOTIVE: FUN (k : Nat) => Nat
+    | zero => zero
+    | succ k => k
+    END.

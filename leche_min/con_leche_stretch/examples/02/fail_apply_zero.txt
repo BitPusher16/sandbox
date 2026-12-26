@@ -1,0 +1,4 @@
+-- This file is supposed to fail. `zero` is a Nat, not a function.
+
+DEF bad : Nat :=
+  zero zero.

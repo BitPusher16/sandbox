@@ -1,0 +1,49 @@
+# Booleans.  MATCH on a Bool is simply "check both possibilities".
+TYPE Bool = true | false
+
+DEF not(a : Bool) : Bool :=
+  MATCH a CASE true: false CASE false: true END
+END
+
+DEF and(a : Bool, b : Bool) : Bool :=
+  MATCH a CASE true: b CASE false: false END
+END
+
+DEF or(a : Bool, b : Bool) : Bool :=
+  MATCH a CASE true: true CASE false: b END
+END
+
+THEOREM not_not (a : Bool) : not(not(a)) = a
+PROOF
+  MATCH a CASE true: REFL CASE false: REFL END
+END
+
+THEOREM de_morgan_and (a : Bool, b : Bool) : not(and(a, b)) = or(not(a), not(b))
+PROOF
+  MATCH a CASE true: REFL CASE false: REFL END
+END
+
+THEOREM de_morgan_or (a : Bool, b : Bool) : not(or(a, b)) = and(not(a), not(b))
+PROOF
+  MATCH a CASE true: REFL CASE false: REFL END
+END
+
+THEOREM excluded_middle (a : Bool) : or(a, not(a)) = true
+PROOF
+  MATCH a CASE true: REFL CASE false: REFL END
+END
+
+THEOREM and_true (a : Bool) : and(a, true) = a
+PROOF
+  MATCH a CASE true: REFL CASE false: REFL END
+END
+
+THEOREM and_false (a : Bool) : and(a, false) = false
+PROOF
+  MATCH a CASE true: REFL CASE false: REFL END
+END
+
+THEOREM and_comm (a : Bool, b : Bool) : and(a, b) = and(b, a)
+PROOF
+  MATCH a CASE true: SYM(and_true(b)) CASE false: SYM(and_false(b)) END
+END

@@ -1,0 +1,38 @@
+-- `andb` is commutative. One match is not enough: with `b` and `c` both
+-- variables, neither `andb b c` nor `andb c b` computes. The proof matches
+-- on `b`, and each branch matches on `c`.
+
+INDUCTIVE Bool : Type 0 WHERE
+| true : Bool
+| false : Bool
+END
+
+INDUCTIVE Id (Ty : Type 0) : Ty -> Ty -> Type 0 WHERE
+| refl : FORALL (a : Ty), Id Ty a a
+END
+
+DEF andb : Bool -> Bool -> Bool :=
+  FUN (b : Bool) => FUN (c : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Bool
+    | true => c
+    | false => false
+    END.
+
+THEOREM andb_comm : FORALL (b : Bool), FORALL (c : Bool), Id Bool (andb b c) (andb c b) :=
+  FUN (b : Bool) => FUN (c : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Id Bool (andb k c) (andb c k)
+    | true =>
+      MATCH c
+        MOTIVE: FUN (k : Bool) => Id Bool (andb true k) (andb k true)
+      | true => refl Bool true
+      | false => refl Bool false
+      END
+    | false =>
+      MATCH c
+        MOTIVE: FUN (k : Bool) => Id Bool (andb false k) (andb k false)
+      | true => refl Bool false
+      | false => refl Bool false
+      END
+    END.

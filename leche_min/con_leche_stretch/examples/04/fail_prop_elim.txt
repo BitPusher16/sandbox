@@ -1,0 +1,19 @@
+-- This file is supposed to fail. Declared `And` is still a Prop with a
+-- constructor, so the motive may not return Nat.
+
+INDUCTIVE Nat : Type 0 WHERE
+| zero : Nat
+| succ : Nat -> Nat
+END
+
+INDUCTIVE And (Pa : Prop) (Qa : Prop) : Prop WHERE
+| conj : Pa -> Qa -> And Pa Qa
+END
+
+DEF project : FORALL (Pa : Prop), FORALL (Qa : Prop), And Pa Qa -> Nat :=
+  FUN (Pa : Prop) => FUN (Qa : Prop) => FUN (w : And Pa Qa) =>
+    REC And
+      MOTIVE: FUN (z : And Pa Qa) => Nat
+      METHOD conj: FUN (p : Pa) => FUN (q : Qa) => zero
+      TARGET: w
+    END.

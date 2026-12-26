@@ -1,0 +1,7 @@
+-- A function from a Type to a Type is not a Prop. It lives one level up.
+-- You may still write it. The checker may mention Type 1 as the type of
+-- this arrow, while the arrow itself stays `Type 0 -> Type 0`.
+-- `Ty` has one leading capital because its type is `Type 0`.
+
+DEF identity_type : Type 0 -> Type 0 :=
+  FUN (Ty : Type 0) => Ty.

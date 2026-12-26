@@ -1,0 +1,3 @@
+TYPE Nat = zero | succ(Nat)
+THEOREM wrong : zero = succ(zero)
+PROOF REFL END

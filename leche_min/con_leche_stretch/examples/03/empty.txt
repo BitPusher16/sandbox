@@ -1,0 +1,19 @@
+-- From a contradiction you may conclude anything.
+--
+-- Empty has no constructors, so `REC Empty` has no methods. The motive
+-- may return a Prop, and it may also return a Type. Here the Type is Nat.
+-- Nothing is smuggled out: there is no proof of Empty to look inside.
+
+THEOREM ex_falso_prop : FORALL (Pa : Prop), Empty -> Pa :=
+  FUN (Pa : Prop) => FUN (e : Empty) =>
+    REC Empty
+      MOTIVE: FUN (z : Empty) => Pa
+      TARGET: e
+    END.
+
+THEOREM ex_falso_nat : Empty -> Nat :=
+  FUN (e : Empty) =>
+    REC Empty
+      MOTIVE: FUN (z : Empty) => Nat
+      TARGET: e
+    END.

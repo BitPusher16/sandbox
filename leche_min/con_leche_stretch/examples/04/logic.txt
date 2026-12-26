@@ -1,0 +1,30 @@
+-- Empty and And, declared rather than built in. The Prop rule is the same
+-- as chapter 3: And has a constructor, so it produces a Prop. Empty has
+-- none, so it may produce Nat.
+
+INDUCTIVE Empty : Prop WHERE
+END
+
+INDUCTIVE Nat : Type 0 WHERE
+| zero : Nat
+| succ : Nat -> Nat
+END
+
+INDUCTIVE And (Pa : Prop) (Qa : Prop) : Prop WHERE
+| conj : Pa -> Qa -> And Pa Qa
+END
+
+THEOREM ex_falso_nat : Empty -> Nat :=
+  FUN (e : Empty) =>
+    REC Empty
+      MOTIVE: FUN (z : Empty) => Nat
+      TARGET: e
+    END.
+
+THEOREM and_swap : FORALL (Pa : Prop), FORALL (Qa : Prop), And Pa Qa -> And Qa Pa :=
+  FUN (Pa : Prop) => FUN (Qa : Prop) => FUN (w : And Pa Qa) =>
+    REC And
+      MOTIVE: FUN (z : And Pa Qa) => And Qa Pa
+      METHOD conj: FUN (p : Pa) => FUN (q : Qa) => conj Qa Pa q p
+      TARGET: w
+    END.

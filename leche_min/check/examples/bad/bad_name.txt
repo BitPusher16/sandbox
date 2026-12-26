@@ -1,0 +1,2 @@
+THEOREM itself (P : Prop) : P -> P
+PROOF FUN (h : P) => h END

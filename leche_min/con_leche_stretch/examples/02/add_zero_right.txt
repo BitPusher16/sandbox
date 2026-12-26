@@ -1,0 +1,17 @@
+-- Addition looks at its second argument. `add n zero` is the zero method,
+-- which is `n`. The two sides of the equation are the same after that
+-- computation, so the proof is `reflnat n`.
+--
+-- Run with --trace and look for the iota line.
+
+DEF add : Nat -> Nat -> Nat :=
+  FUN (n : Nat) => FUN (m : Nat) =>
+    REC Nat
+      MOTIVE: FUN (k : Nat) => Nat
+      METHOD zero: n
+      METHOD succ: FUN (k : Nat) => FUN (ih : Nat) => succ ih
+      TARGET: m
+    END.
+
+THEOREM add_zero_right : FORALL (n : Nat), Idnat (add n zero) n :=
+  FUN (n : Nat) => reflnat n.

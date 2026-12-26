@@ -1,0 +1,57 @@
+# Data and proofs are written in the same language.
+TYPE Nat = zero | succ(Nat)
+
+DEF one : Nat := succ(zero) END
+DEF two : Nat := succ(one) END
+
+# Addition is recursion on the second number.
+# "WITH sum" names the answer for the smaller number k, that is, add(x, k).
+DEF add(x : Nat, y : Nat) : Nat :=
+  MATCH y
+    CASE zero: x
+    CASE succ(k) WITH sum: succ(sum)
+  END
+END
+
+THEOREM two_plus_two : add(two, two) = succ(succ(succ(one)))
+PROOF REFL END
+
+THEOREM add_zero (a : Nat) : add(a, zero) = a
+PROOF REFL END
+
+# A proof by induction has the SAME shape as add:
+# "WITH ih" names the proof for the smaller number k.
+THEOREM zero_add (a : Nat) : add(zero, a) = a
+PROOF
+  MATCH a
+    CASE zero: REFL
+    CASE succ(k) WITH ih: CONG(succ, ih)
+  END
+END
+
+THEOREM succ_add (a : Nat, b : Nat) : add(succ(a), b) = succ(add(a, b))
+PROOF
+  MATCH b
+    CASE zero: REFL
+    CASE succ(k) WITH ih: CONG(succ, ih)
+  END
+END
+
+# A named statement is an ordinary definition whose type is Prop.
+DEF Commutes(a : Nat, b : Nat) : Prop := add(a, b) = add(b, a) END
+
+THEOREM add_comm (a : Nat, b : Nat) : Commutes(a, b)
+PROOF
+  MATCH b
+    CASE zero: SYM(zero_add(a))
+    CASE succ(k) WITH ih: TRANS(CONG(succ, ih), SYM(succ_add(k, a)))
+  END
+END
+
+THEOREM add_assoc (a : Nat, b : Nat, c : Nat) : add(add(a, b), c) = add(a, add(b, c))
+PROOF
+  MATCH c
+    CASE zero: REFL
+    CASE succ(k) WITH ih: CONG(succ, ih)
+  END
+END

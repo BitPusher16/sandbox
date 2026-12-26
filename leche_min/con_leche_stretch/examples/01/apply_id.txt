@@ -1,0 +1,6 @@
+-- Apply a function to an argument. The result type is the output type
+-- with the input replaced by that argument. Run with --trace and look
+-- for the line that says "substitute".
+
+THEOREM apply_id : FORALL (Pa : Prop), Pa -> Pa :=
+  FUN (Pa : Prop) => FUN (p : Pa) => (FUN (q : Pa) => q) p.

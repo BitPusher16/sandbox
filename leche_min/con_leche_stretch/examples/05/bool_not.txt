@@ -1,0 +1,28 @@
+-- `notb (notb b)` is `b`. The match splits `b` into `true` and `false`.
+-- Each branch is `refl`, because both sides compute to the same value.
+-- `Bool` lives in `Type 0`, so the match may build an `Id`.
+
+INDUCTIVE Bool : Type 0 WHERE
+| true : Bool
+| false : Bool
+END
+
+INDUCTIVE Id (Ty : Type 0) : Ty -> Ty -> Type 0 WHERE
+| refl : FORALL (a : Ty), Id Ty a a
+END
+
+DEF notb : Bool -> Bool :=
+  FUN (b : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Bool
+    | true => false
+    | false => true
+    END.
+
+THEOREM notb_notb : FORALL (b : Bool), Id Bool (notb (notb b)) b :=
+  FUN (b : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Id Bool (notb (notb k)) k
+    | true => refl Bool true
+    | false => refl Bool false
+    END.

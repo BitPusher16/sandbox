@@ -1,0 +1,52 @@
+-- Units for `orb`, and the boolean excluded middle.
+-- `orb b false` is `b`. `orb b true` is `true`. `orb b (notb b)` is `true`.
+-- Each proof matches on `b`.
+
+INDUCTIVE Bool : Type 0 WHERE
+| true : Bool
+| false : Bool
+END
+
+INDUCTIVE Id (Ty : Type 0) : Ty -> Ty -> Type 0 WHERE
+| refl : FORALL (a : Ty), Id Ty a a
+END
+
+DEF notb : Bool -> Bool :=
+  FUN (b : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Bool
+    | true => false
+    | false => true
+    END.
+
+DEF orb : Bool -> Bool -> Bool :=
+  FUN (b : Bool) => FUN (c : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Bool
+    | true => true
+    | false => c
+    END.
+
+THEOREM orb_false : FORALL (b : Bool), Id Bool (orb b false) b :=
+  FUN (b : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Id Bool (orb k false) k
+    | true => refl Bool true
+    | false => refl Bool false
+    END.
+
+THEOREM orb_true : FORALL (b : Bool), Id Bool (orb b true) true :=
+  FUN (b : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Id Bool (orb k true) true
+    | true => refl Bool true
+    | false => refl Bool true
+    END.
+
+THEOREM orb_notb : FORALL (b : Bool), Id Bool (orb b (notb b)) true :=
+  FUN (b : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Id Bool (orb k (notb k)) true
+    | true => refl Bool true
+    | false => refl Bool true
+    END.

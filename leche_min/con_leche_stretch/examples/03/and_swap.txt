@@ -1,0 +1,11 @@
+-- Conjunction is symmetric. To use a proof of `And Pa Qa`, show how to
+-- build the result from the two halves. The motive returns a Prop,
+-- which is allowed.
+
+THEOREM and_swap : FORALL (Pa : Prop), FORALL (Qa : Prop), And Pa Qa -> And Qa Pa :=
+  FUN (Pa : Prop) => FUN (Qa : Prop) => FUN (w : And Pa Qa) =>
+    REC And
+      MOTIVE: FUN (z : And Pa Qa) => And Qa Pa
+      METHOD conj: FUN (p : Pa) => FUN (q : Qa) => conj Qa Pa q p
+      TARGET: w
+    END.

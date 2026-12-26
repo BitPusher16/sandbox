@@ -1,0 +1,60 @@
+con_leche_stretch
+================
+
+A sequence of proof checkers. Read them in order. Each one runs.
+
+You need undergraduate computer science: recursion, trees, and what a
+parser is. You do not need a type-theory course. The programs are
+ordinary Python: records, procedures, and recursion. They do not assume
+you have written in a functional language.
+
+Run the commands from this directory.
+
+Chapter 1. Functions.
+  Read learn/terms.py, then learn/core.py.
+  A proof is a function that returns its argument.
+  python3 -m learn.core examples/01/identity.txt --trace
+  python3 -m learn.core --self-test
+
+Chapter 2. Natural numbers, written out.
+  Read learn/nat.py. The types of the recursors are formulas in the code,
+  not a loop.
+  python3 -m learn.nat examples/02/add_zero_right.txt --trace
+  python3 -m learn.nat examples/02/zero_add.txt
+  python3 -m learn.nat --self-test
+
+Chapter 3. Empty and And, still written out.
+  Read learn/logic.py.
+  python3 -m learn.logic examples/03/and_swap.txt
+  python3 -m learn.logic examples/03/fail_prop_elim.txt
+  python3 -m learn.logic --self-test
+
+Chapter 4. Inductives you declare.
+  Read learn/inductive.py. The loop in method_type is the general form
+  of the formulas from chapters 2 and 3. The self-test checks that.
+  python3 -m learn.inductive examples/04/id_sym.txt --trace
+  python3 -m learn.inductive --self-test
+
+Chapter 5. Abbreviations.
+  Read learn/sugar.py. LET and MATCH become the forms from chapter 4.
+  The same checker then accepts them.
+  python3 -m learn.sugar examples/05/match_add.txt --trace
+  python3 -m learn.sugar --self-test
+
+All of the self-tests:
+
+  python3 -m learn.testall
+
+Spelling is checked, not only printed. A keyword is all capitals:
+FUN, FORALL, DEF, THEOREM, REC, MOTIVE, METHOD, TARGET, END, LET, IN,
+MATCH, INDUCTIVE, WHERE. Prop and Type have one leading capital. A name
+whose type is Prop or Type n is written the same way: Pa, Nat, Empty, Id.
+A proof or a value is lowercase: p, zero, identity. One capital letter
+is rejected.
+
+The checker in ../con_leche_min is these same rules, with a larger
+surface language (# LEVEL, # UNIVERSES, level dumps, a copied kernel).
+Read that after chapter 5, not before.
+
+A failure prints file:line: reason, then the rule trace up to the
+failure. --trace prints the same trace after a success.

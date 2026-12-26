@@ -1,0 +1,2 @@
+THEOREM anything (Aa : Prop) : Aa
+PROOF anything(Aa) END

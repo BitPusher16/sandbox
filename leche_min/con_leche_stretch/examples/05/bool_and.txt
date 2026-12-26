@@ -1,0 +1,44 @@
+-- Units and idempotence for `andb`.
+-- `andb b true` is `b`. `andb b false` is `false`. `andb b b` is `b`.
+-- Each proof matches on `b`. `Bool` lives in `Type 0`, so the match may build an `Id`.
+
+INDUCTIVE Bool : Type 0 WHERE
+| true : Bool
+| false : Bool
+END
+
+INDUCTIVE Id (Ty : Type 0) : Ty -> Ty -> Type 0 WHERE
+| refl : FORALL (a : Ty), Id Ty a a
+END
+
+DEF andb : Bool -> Bool -> Bool :=
+  FUN (b : Bool) => FUN (c : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Bool
+    | true => c
+    | false => false
+    END.
+
+THEOREM andb_true : FORALL (b : Bool), Id Bool (andb b true) b :=
+  FUN (b : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Id Bool (andb k true) k
+    | true => refl Bool true
+    | false => refl Bool false
+    END.
+
+THEOREM andb_false : FORALL (b : Bool), Id Bool (andb b false) false :=
+  FUN (b : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Id Bool (andb k false) false
+    | true => refl Bool false
+    | false => refl Bool false
+    END.
+
+THEOREM andb_idem : FORALL (b : Bool), Id Bool (andb b b) b :=
+  FUN (b : Bool) =>
+    MATCH b
+      MOTIVE: FUN (k : Bool) => Id Bool (andb k k) k
+    | true => refl Bool true
+    | false => refl Bool false
+    END.

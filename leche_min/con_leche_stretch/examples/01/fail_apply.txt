@@ -1,0 +1,5 @@
+-- This file is supposed to fail. `p` is a proof of Pa, not a function,
+-- so it cannot be applied to itself.
+
+DEF bad : FORALL (Pa : Prop), Pa -> Pa :=
+  FUN (Pa : Prop) => FUN (p : Pa) => p p.

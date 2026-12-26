@@ -1,0 +1,15 @@
+-- `Id` lives in Type, so its eliminator may produce another `Id`.
+-- `id_sym` turns a proof of `Id Ty a b` into a proof of `Id Ty b a`.
+-- On `refl` the two endpoints are the same, so `refl` itself is the answer.
+
+INDUCTIVE Id (Ty : Type 0) : Ty -> Ty -> Type 0 WHERE
+| refl : FORALL (a : Ty), Id Ty a a
+END
+
+THEOREM id_sym : FORALL (Ty : Type 0), FORALL (a : Ty), FORALL (b : Ty), Id Ty a b -> Id Ty b a :=
+  FUN (Ty : Type 0) => FUN (a : Ty) => FUN (b : Ty) => FUN (e : Id Ty a b) =>
+    REC Id
+      MOTIVE: FUN (x : Ty) => FUN (y : Ty) => FUN (p : Id Ty x y) => Id Ty y x
+      METHOD refl: FUN (z : Ty) => refl Ty z
+      TARGET: e
+    END.

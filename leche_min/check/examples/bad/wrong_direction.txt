@@ -1,0 +1,3 @@
+# "Aa implies Bb" does not let you get Aa from Bb.
+THEOREM converse (Aa : Prop, Bb : Prop) : (Aa -> Bb) -> Bb -> Aa
+PROOF FUN (f : Aa -> Bb) => FUN (hb : Bb) => f(hb) END

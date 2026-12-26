@@ -1,0 +1,76 @@
+TYPE Light = red | amber | green
+
+DEF next(a : Light) : Light :=
+  MATCH a
+    CASE red: green
+    CASE green: amber
+    CASE amber: red
+  END
+END
+
+THEOREM after_red : next(red) = green
+PROOF REFL END
+
+THEOREM two_steps : next(next(red)) = amber
+PROOF REFL END
+
+THEOREM full_cycle (a : Light) : next(next(next(a))) = a
+PROOF
+  MATCH a
+    CASE red: REFL
+    CASE amber: REFL
+    CASE green: REFL
+  END
+END
+
+TYPE Nat = zero | succ(Nat)
+
+DEF add(x : Nat, y : Nat) : Nat :=
+  MATCH y
+    CASE zero: x
+    CASE succ(k) WITH sum: succ(sum)
+  END
+END
+
+THEOREM add_zero (a : Nat) : add(a, zero) = a
+PROOF REFL END
+
+THEOREM zero_add (a : Nat) : add(zero, a) = a
+PROOF
+  MATCH a
+    CASE zero: REFL
+    CASE succ(k) WITH ih: CONG(succ, ih)
+  END
+END
+
+THEOREM back_to_start (a : Nat) : a = add(zero, a)
+PROOF SYM(zero_add(a)) END
+
+THEOREM add_zero_twice (a : Nat) : add(zero, add(a, zero)) = a
+PROOF TRANS(zero_add(add(a, zero)), add_zero(a)) END
+
+THEOREM keep (Aa : Prop) : Aa -> Aa
+PROOF FUN (ha : Aa) => ha END
+
+THEOREM use (Aa : Prop, Bb : Prop) : (Aa -> Bb) -> Aa -> Bb
+PROOF FUN (f : Aa -> Bb) => FUN (ha : Aa) => f(ha) END
+
+THEOREM add_same (a : Nat, b : Nat) : a = b -> add(zero, a) = b
+PROOF FUN (h : a = b) => TRANS(zero_add(a), h) END
+
+# exercise answers
+THEOREM three_more (a : Light) : next(next(next(next(a)))) = next(a)
+PROOF
+  MATCH a CASE red: REFL CASE amber: REFL CASE green: REFL END
+END
+
+THEOREM one_add (a : Nat) : add(succ(zero), a) = succ(a)
+PROOF
+  MATCH a
+    CASE zero: REFL
+    CASE succ(k) WITH ih: CONG(succ, ih)
+  END
+END
+
+THEOREM chain (Aa : Prop, Bb : Prop, Cc : Prop) : (Aa -> Bb) -> (Bb -> Cc) -> Aa -> Cc
+PROOF FUN (f : Aa -> Bb) => FUN (g : Bb -> Cc) => FUN (ha : Aa) => g(f(ha)) END

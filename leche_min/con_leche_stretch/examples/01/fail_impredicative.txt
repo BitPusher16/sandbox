@@ -1,0 +1,8 @@
+-- This file is supposed to fail. `FORALL (Ty : Type 0), Ty` talks about
+-- every type, so it cannot itself live in Type 0. Doing that for Type
+-- the way Prop is allowed to is Girard's paradox. The checker puts this
+-- function type in Type 1, and Type 1 is not Type 0.
+-- `Bad` has one leading capital because the written type is `Type 0`.
+
+DEF Bad : Type 0 :=
+  FORALL (Ty : Type 0), Ty.

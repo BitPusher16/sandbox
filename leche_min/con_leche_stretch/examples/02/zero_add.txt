@@ -1,0 +1,31 @@
+-- `add zero n` does not compute, because `n` is a variable and addition
+-- looks at that variable. The proof is induction on `n`.
+--
+-- The succ case has `ih : Idnat (add zero k) k`. The goal is
+-- `Idnat (add zero (succ k)) (succ k)`, which computes to
+-- `Idnat (succ (add zero k)) (succ k)`.
+-- `REC Idnat` turns a proof of `Idnat x y` into a proof of
+-- `Idnat (succ x) (succ y)`. On `reflnat` the method is `reflnat (succ a)`.
+
+DEF add : Nat -> Nat -> Nat :=
+  FUN (n : Nat) => FUN (m : Nat) =>
+    REC Nat
+      MOTIVE: FUN (k : Nat) => Nat
+      METHOD zero: n
+      METHOD succ: FUN (k : Nat) => FUN (ih : Nat) => succ ih
+      TARGET: m
+    END.
+
+THEOREM zero_add : FORALL (n : Nat), Idnat (add zero n) n :=
+  FUN (n : Nat) =>
+    REC Nat
+      MOTIVE: FUN (k : Nat) => Idnat (add zero k) k
+      METHOD zero: reflnat zero
+      METHOD succ: FUN (k : Nat) => FUN (ih : Idnat (add zero k) k) =>
+        REC Idnat
+          MOTIVE: FUN (x : Nat) => FUN (y : Nat) => FUN (p : Idnat x y) => Idnat (succ x) (succ y)
+          METHOD reflnat: FUN (a : Nat) => reflnat (succ a)
+          TARGET: ih
+        END
+      TARGET: n
+    END.

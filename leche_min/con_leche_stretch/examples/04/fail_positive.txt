@@ -1,0 +1,9 @@
+-- This file is supposed to fail. `Bad` occurs to the left of an arrow in
+-- a constructor argument. That is not strictly positive.
+
+INDUCTIVE Empty : Prop WHERE
+END
+
+INDUCTIVE Bad : Prop WHERE
+| wrap : (Bad -> Empty) -> Bad
+END

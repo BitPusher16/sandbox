@@ -1,0 +1,11 @@
+-- This file is supposed to fail. `And` lives in Prop and has a constructor,
+-- so its eliminator may only build a Prop. The motive here returns Nat.
+-- That would let a proof hide a number.
+
+DEF project : FORALL (Pa : Prop), FORALL (Qa : Prop), And Pa Qa -> Nat :=
+  FUN (Pa : Prop) => FUN (Qa : Prop) => FUN (w : And Pa Qa) =>
+    REC And
+      MOTIVE: FUN (z : And Pa Qa) => Nat
+      METHOD conj: FUN (p : Pa) => FUN (q : Qa) => zero
+      TARGET: w
+    END.

@@ -1,0 +1,5 @@
+-- This file is supposed to fail. `missing` has not been defined.
+-- `Bad` has one leading capital because its type is `Prop`.
+
+DEF Bad : Prop :=
+  missing.
