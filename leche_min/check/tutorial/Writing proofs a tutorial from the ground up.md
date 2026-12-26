@@ -228,3 +228,42 @@ END
 THEOREM chain (Aa : Prop, Bb : Prop, Cc : Prop) : (Aa -> Bb) -> (Bb -> Cc) -> Aa -> Cc
 PROOF FUN (f : Aa -> Bb) => FUN (g : Bb -> Cc) => FUN (ha : Aa) => g(f(ha)) END
 ```
+
+## Background: types, sorts, universes and propositions
+
+Every expression has a type. We write `x : T` to say that `x` is a member of `T`. Types are expressions too, so they have types of their own, and this makes chains:
+
+```
+zero : Nat       : Type : Type 1 : ...
+REFL : zero = zero : Prop : Type : Type 1 : ...
+```
+
+The second line reads: `REFL` is a proof of `zero = zero`, which is a proposition, which belongs to `Prop`, which belongs to `Type`. Notice that `Nat` and `Prop` are both members of `Type`.
+
+| Word | Meaning | Examples |
+| --- | --- | --- |
+| type | anything that can stand to the right of a colon, so it can have members | `Nat`, `zero = zero`, `Prop` |
+| sort | a type whose members are themselves types | `Prop`, `Type`, `Type 1` |
+| universe | another word for sort | the same |
+| proposition | a claim; a type that belongs to `Prop` | `zero = zero` |
+| proof | a member of a proposition | `REFL` |
+
+### Prop and a proposition are different things
+
+`zero = zero` is one particular claim. `Prop` is the type of all claims. It claims nothing itself, so there is nothing about it to prove. The difference is the same as between `zero` and `Nat`. People often say “a prop” to mean a proposition, which is where the confusion starts.
+
+A proposition does not have to be true. `zero = succ(zero)` belongs to `Prop` and has no proof.
+
+Likewise, “a type” in general is different from `Type`, which is one particular sort.
+
+### Two rules
+
+1. **Sorts stack.** `Prop : Type : Type 1 : Type 2`, and so on. No sort is a member of itself, because allowing that would let you prove false claims.
+2. **Arrows.** Look at what comes after the arrow in `(x : Aaa) -> Bbb`. If `Bbb` is a proposition, the whole arrow is a proposition. Otherwise the arrow belongs to the higher of the two sorts that `Aaa` and `Bbb` belong to.
+
+So `Nat -> Nat` belongs to `Type`, `(x : Nat) -> x = x` belongs to `Prop`, and `(Item : Type) -> Item -> Item` belongs to `Type 1`.
+
+### Where this checker differs from Lean
+
+- The chain stops early. What Lean calls `Type 1` appears in messages as `(bigger than Type)`. You cannot write it, and nothing is above it.
+- Lean treats any two proofs of the same proposition as equal, and so generally does not let you inspect a proof to compute data. This checker has no rules for either.

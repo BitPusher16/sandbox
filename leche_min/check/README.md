@@ -3,6 +3,7 @@
     python3 check.py examples/logic.txt           # every step
     python3 check.py examples/logic.txt --quiet   # verdict only
     python3 test_check.py                         # self test
+    python3 test_regressions.py                   # past bugs stay fixed
 
 In the output `---` marks what a rule consumes, `^^^` what it produces, and
 `<...>` means "a proof of ... has been checked here".

@@ -68,12 +68,26 @@ class Checker:
     # Computing means simplifying an expression.  add(x, zero) IS x: no proof
     # needed.  Three rules, applied one at a time until none fits.
 
-    def compute_once(self, t, path=()):
-        """Return (path, replacement, explanation) for the next step, or None."""
-        for i, c in enumerate(children(t)):          # innermost first
-            found = self.compute_once(c, path + (i,))
+    def compute_once(self, t, path=(), bound=()):
+        """Return (path, replacement, explanation) for the next step, or None.
+
+        `bound` names the binders around t.  Those variables are the arguments,
+        not globals: `(one : Nat) -> one` must not unfold DEF one.
+        """
+        if isinstance(t, (Fun, Arrow)):
+            # The domain is outside this binder.  The body is inside it.
+            found = self.compute_once(t.domain, path + (0,), bound)
             if found:
                 return found
+            inner = t.body if isinstance(t, Fun) else t.result
+            found = self.compute_once(inner, path + (1,), bound + (t.name,))
+            if found:
+                return found
+        else:
+            for i, c in enumerate(children(t)):          # innermost first
+                found = self.compute_once(c, path + (i,), bound)
+                if found:
+                    return found
         head, args = t, []
         while isinstance(head, App):                 # split f(a, b) into f, [a, b]
             head, args = head.fun, [head.arg] + args
@@ -83,7 +97,8 @@ class Checker:
             new = substitute(t.fun.body, {t.fun.name: t.arg})
             return path, new, "apply-function: put the argument into the function body"
 
-        if not (isinstance(head, Var) and head.name in self.defs):
+        if not (isinstance(head, Var) and head.name in self.defs
+                and head.name not in bound):
             return None
         params, body = self.defs[head.name]
         if len(args) != len(params):
@@ -99,7 +114,7 @@ class Checker:
         while isinstance(ctor, App):
             ctor, parts = ctor.fun, [ctor.arg] + parts
         for case in body.cases:
-            if isinstance(ctor, Var) and ctor.name == case.ctor:
+            if isinstance(ctor, Var) and ctor.name == case.ctor and ctor.name not in bound:
                 env.update(zip(case.fields, parts))
                 # each WITH name means: the same function, on the smaller part
                 smaller = self.recursive_fields(case)
@@ -227,9 +242,21 @@ class Checker:
         # RULE arrow:  A -> B is itself a type.  If B is a statement, so is it.
         if isinstance(t, Arrow):
             a = self.sort_of(t.domain, scope)
+            domain = self.compute(t.domain)
+            name, result = t.name, t.result
+            if name != "_":
+                # the Capital / lowercase rule applies to this name too
+                self.naming(name.rstrip("'"), domain, t.pos)
+                # An arrow may reuse a name.  Inside it, give the new variable a
+                # name nothing else has, so that older types which mention the
+                # old name keep their meaning, and no DEF can be confused with it.
+                while name in scope or name in self.types:
+                    name += "'"
+                if name != t.name:
+                    result = substitute(result, {t.name: Var(name)})
             inner = dict(scope)
-            inner[t.name] = self.compute(t.domain)
-            b = self.sort_of(t.result, inner)
+            inner[name] = domain
+            b = self.sort_of(result, inner)
             return b if b == PROP else max(a, b, key=[PROP, TYPE, BIG].index)
 
         # RULE equation:  a = b is a statement if a and b are data of one type
